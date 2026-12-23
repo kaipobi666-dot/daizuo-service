@@ -386,7 +386,11 @@ async function initCloud(){
     });
     fsMod.onSnapshot(fsMod.collection(fb.db,'proofs'),snap=>{
       snap.forEach(d=>{const rp=normProof({id:d.id,...d.data()});const i=pool.findIndex(x=>x.id===rp.id);
-        if(i>=0){const keepShot=pool[i].shot;pool[i]={...pool[i],...rp};if(!pool[i].shot&&keepShot)pool[i].shot=keepShot}
+        if(i>=0){const keepShot=pool[i].shot;const local=pool[i];
+          // 本機剛親審（devReviewedAt 較新）不被雲端舊快照蓋回待審
+          if((local.devReviewedAt||0)>(rp.devReviewedAt||0)&&local.devStatus!=='pending'){
+            pool[i]={...rp,...local};if(!pool[i].shot&&keepShot)pool[i].shot=keepShot;
+          }else{pool[i]={...local,...rp};if(!pool[i].shot&&keepShot)pool[i].shot=keepShot}}
         else pool.push(rp)});
       savePool();render();
     },e=>console.warn('proofs sync',e&&e.code));
@@ -681,10 +685,11 @@ function render(){
       <div class="sub">${T('joinedAt')}：${new Date(pr.createdAt).toLocaleString()}<br>${T('note')}：${esc(pr.note||'')}
       <br>${T('devLayer')}：${statusTxt(pr.devStatus)}${pr.devReason?'（'+esc(pr.devReason)+'）':''} · ${T('finalLayer')}：${statusTxt(pr.status)}</div>
       ${pr.shot?`<img class="proofImg" src="${pr.shot}" alt="proof">`:`<p class="sub">${T('noShot')}</p>`}
-      <label>${T('fakeReason')}</label>
+      ${pr.devStatus==='pending'?`<label>${T('fakeReason')}</label>
       <select id="devReason-${pr.id}"><option value="">—</option><option value="r1">${T('r1')}</option><option value="r2">${T('r2')}</option><option value="r3">${T('r3')}</option><option value="r4">${T('r4')}</option><option value="r5">${T('r5')}</option></select>
       <input id="devOther-${pr.id}" placeholder="${T('r5')}" style="margin-top:8px">
-      <p></p><div class="btnrow"><button class="okbtn" onclick="devReview('${pr.id}',true)">${T('real')}</button><button class="danger" onclick="devReview('${pr.id}',false)">${T('fake')}</button></div>
+      <p></p><div class="btnrow"><button class="okbtn" onclick="devReview('${pr.id}',true)">${T('real')}</button><button class="danger" onclick="devReview('${pr.id}',false)">${T('fake')}</button></div>`
+      :`<div class="notice" id="devResult-${pr.id}">${pr.devStatus==='approved'?'✅ 親審通過'+(pr.countApplied?'・已計入人數':''):pr.devStatus==='rejected'?'🚫 親審退回'+(pr.devReason?'（'+esc(pr.devReason)+'）':''):'⚖️ 爭議複審中'}${pr.devReviewedAt?' · '+new Date(pr.devReviewedAt).toLocaleString():''}</div>`}
     </div>`).join(''):`<p class="sub">${T('noMyTesters')}</p>`}
     </div>`;
   }else box.innerHTML=`<div class="notice">${T('noMyApp')}</div>`;
@@ -818,9 +823,9 @@ window.devReview=(id,isReal)=>{
   p.devStatus=isReal?'approved':'rejected';p.devReason=reasonText;p.devReviewer=session;p.devReviewedAt=Date.now();
   delete p.adminVerdict;
   const r=reconcileProof(p);save();render();
-  if(cloudReady&&cloudUser&&!isDemoProof(p))cloudWrite('proofs',p.id,{...p,shot:(p.shot&&p.shot.length<700000)?p.shot:''}).then(()=>toast('☁️ 親審結果已同步雲端')).catch(e=>toast('❌ 親審未同步雲端：'+cloudErrZh(e)));
-  if(r.delta>0)toast('🎉 人數新增 +'+r.delta+'（'+esc(p.submitter)+'）');
-  else toast(isReal?'✅ '+T('real'):'🚫 '+T('fake'));
+  const doneMsg=r.delta>0?'🎉 人數新增 +'+r.delta+'（'+p.submitter+'）・親審通過':(isReal?'✅ 親審通過':'🚫 親審退回');
+  toast(doneMsg);
+  if(cloudReady&&cloudUser&&!isDemoProof(p))cloudWrite('proofs',p.id,{...p,shot:(p.shot&&p.shot.length<700000)?p.shot:''}).then(()=>{render();toast(doneMsg+'・☁️ 已同步雲端')}).catch(e=>toast('❌ 親審未同步雲端：'+cloudErrZh(e)));
 };
 window.saveConsoleCount=()=>{
   if(!S.myApp)return;
