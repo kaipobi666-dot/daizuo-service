@@ -57,12 +57,30 @@ ul{margin:8px 0;padding-left:20px;font-size:14px;line-height:1.65}
 .toast.on{opacity:1;transform:translateX(-50%)}
 a{color:var(--blue2)}
 .badge{font-size:26px}
+#loginPage{position:fixed;inset:0;z-index:20;background:linear-gradient(160deg,var(--blue),var(--teal));display:none;overflow:auto;padding:28px 18px calc(28px + env(safe-area-inset-bottom))}
+#loginPage.on{display:block}
+.loginBox{max-width:420px;margin:0 auto;color:#fff}
+.loginBox .logo{font-size:56px;text-align:center}
+.loginBox h1{text-align:center;margin:6px 0 4px;font-size:28px}
+.loginBox .tag{text-align:center;opacity:.94;font-size:14px;line-height:1.6;margin:0 0 18px}
+.loginCard{background:#fff;color:var(--ink);border-radius:20px;padding:18px;box-shadow:0 10px 30px rgba(0,40,80,.25)}
+.loginCard h2{margin:0 0 4px;font-size:19px}
+.seg{display:flex;background:#e3ecf5;border-radius:12px;padding:4px;margin:12px 0}
+.seg button{flex:1;background:none;color:var(--mut);padding:9px}
+.seg button.on{background:#fff;color:var(--blue);box-shadow:0 1px 5px rgba(0,0,0,.12)}
+.loginErr{color:var(--red);font-size:13px;min-height:18px;margin-top:8px;line-height:1.45}
+.guestBtn{width:100%;margin-top:14px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.55)}
+.acct{display:flex;align-items:center;gap:8px;margin-top:12px;background:rgba(255,255,255,.14);border-radius:12px;padding:7px 10px;font-size:13px}
+.acct span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct button{padding:6px 11px;font-size:13px;background:rgba(255,255,255,.22)}
+
 </style>
 </head>
 <body>
 <header>
 <h1>🤝 封測互助平台</h1>
 <p>Google Play 封閉測試專用（Android）・先幫測別人才曝光</p>
+<div class="acct"><span id="acctLabel">未登入</span><button id="btnAcct">登入</button></div>
 <div class="me">
 <div><b id="mCredit">0</b><span>信用分</span></div>
 <div><b id="mHelped">0</b><span>幫測中</span></div>
@@ -108,6 +126,22 @@ a{color:var(--blue2)}
 <button data-tab="myapp"><b>🚀</b>我的 App</button>
 <button data-tab="service"><b>⭐</b>陪跑服務</button>
 </nav>
+<div id="loginPage"><div class="loginBox">
+<div class="logo">🤝</div>
+<h1>封測互助平台</h1>
+<p class="tag">Google Play 封閉測試專用（Android）<br>先幫測別人，你的 App 才曝光・14 天追蹤・排名制</p>
+<div class="loginCard">
+<h2 id="loginTitle">登入</h2>
+<p class="sub">目前為本機帳號，資料只存在這台裝置；真雲端帳號（Firebase Auth）下一階段上線，不會假裝已雲端同步。</p>
+<div class="seg"><button id="segLogin" class="on">登入</button><button id="segRegister">註冊</button></div>
+<label>信箱</label><input id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com">
+<label>密碼</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="至少 6 個字元">
+<div class="loginErr" id="loginErr"></div>
+<button class="full" id="btnLoginSubmit">登入</button>
+<p class="sub" style="margin:10px 0 0">密碼只以雜湊存在本機，不存明文、不外傳。換裝置資料不會跟著走（雲端版上線後才會）。</p>
+</div>
+<button class="guestBtn" id="btnGuest">👀 先訪客瀏覽媒合大廳</button>
+</div></div>
 <div class="modal" id="joinModal"><div class="sheet">
 <h3 id="joinTitle">加入測試</h3>
 <p class="sub" id="joinSteps"></p>
@@ -130,10 +164,97 @@ const seed=[
 {id:'minigoal',name:'MiniGoal',have:10,need:12,credit:68,group:'',optin:'',demo:true,desc:'習慣追蹤 App（平台媒合示範）'},
 {id:'board',name:'Board Gamer Finder',have:4,need:12,credit:52,group:'',optin:'',demo:true,desc:'桌遊玩家媒合（示範資料）'}
 ];
-let S;
-try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S||!S.apps)S={apps:seed,myApp:null,myTests:[],credit:0,lastHelpDay:''};
-function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+const AKEY='tester-accounts-v1',SKEY='tester-session-v1',LKEY='tester-last-email';
+let accounts={};try{accounts=JSON.parse(localStorage.getItem(AKEY))||{}}catch(e){}
+let session=localStorage.getItem(SKEY)||''; // email | 'guest' | ''
+function freshData(){return{apps:JSON.parse(JSON.stringify(seed)),myApp:null,myTests:[],credit:0,lastHelpDay:''}}
+function loadData(){
+  if(session&&session!=='guest'&&accounts[session])return accounts[session].data;
+  return freshData();
+}
+let S=loadData();
+function save(){
+  if(session&&session!=='guest'&&accounts[session]){
+    accounts[session].data=S;
+    localStorage.setItem(AKEY,JSON.stringify(accounts));
+  }
+}
+function isGuest(){return !session||session==='guest'}
+async function hashPass(email,pass){
+  const txt=email+'|'+pass+'|tester-platform';
+  try{
+    const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));
+    return 'sha256:'+[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  }catch(e){
+    let h=5381;for(let i=0;i<txt.length;i++)h=((h<<5)+h+txt.charCodeAt(i))>>>0;
+    return 'djb2:'+h.toString(16);
+  }
+}
+let loginMode='login';
+function setLoginMode(m){
+  loginMode=m;
+  document.getElementById('segLogin').className=m==='login'?'on':'';
+  document.getElementById('segRegister').className=m==='register'?'on':'';
+  document.getElementById('loginTitle').textContent=m==='login'?'登入':'註冊本機帳號';
+  document.getElementById('btnLoginSubmit').textContent=m==='login'?'登入':'註冊並登入';
+  document.getElementById('loginPass').autocomplete=m==='login'?'current-password':'new-password';
+  document.getElementById('loginErr').textContent='';
+}
+function showLogin(){
+  document.getElementById('loginEmail').value=localStorage.getItem(LKEY)||'';
+  document.getElementById('loginPass').value='';
+  document.getElementById('loginErr').textContent='';
+  document.getElementById('loginPage').className='on';
+}
+function hideLogin(){document.getElementById('loginPage').className=''}
+function requireLogin(action){
+  if(!isGuest())return true;
+  toast('訪客只能瀏覽，'+action+'請先登入');
+  setLoginMode('login');showLogin();
+  return false;
+}
+function enterSession(email){
+  session=email;
+  localStorage.setItem(SKEY,email);
+  if(email!=='guest')localStorage.setItem(LKEY,email);
+  S=loadData();hideLogin();render();switchTab('hall');
+}
+document.getElementById('segLogin').onclick=()=>setLoginMode('login');
+document.getElementById('segRegister').onclick=()=>setLoginMode('register');
+document.getElementById('btnGuest').onclick=()=>{enterSession('guest');toast('訪客模式：可瀏覽大廳，登記/幫測需登入')};
+document.getElementById('btnLoginSubmit').onclick=async()=>{
+  const email=document.getElementById('loginEmail').value.trim().toLowerCase();
+  const pass=document.getElementById('loginPass').value;
+  const err=document.getElementById('loginErr');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){err.textContent='請填正確的信箱格式';return}
+  if(pass.length<6){err.textContent='密碼至少 6 個字元';return}
+  const hash=await hashPass(email,pass);
+  if(loginMode==='register'){
+    if(accounts[email]){err.textContent='這個信箱已註冊，請切換到「登入」';return}
+    let data=freshData();
+    // 舊版單機資料第一次註冊時併入此帳號，不遺失
+    try{
+      const legacy=JSON.parse(localStorage.getItem(KEY));
+      if(legacy&&legacy.apps&&!Object.keys(accounts).length){data=legacy;localStorage.removeItem(KEY)}
+    }catch(e){}
+    accounts[email]={hash,data,createdAt:Date.now()};
+    localStorage.setItem(AKEY,JSON.stringify(accounts));
+    enterSession(email);toast('註冊成功，已登入（本機帳號）');
+  }else{
+    if(!accounts[email]){err.textContent='查無此信箱，請先註冊（本機帳號，換裝置需重新註冊）';return}
+    if(accounts[email].hash!==hash){err.textContent='密碼不正確';return}
+    enterSession(email);toast('登入成功');
+  }
+};
+document.getElementById('loginPass').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('btnLoginSubmit').click()});
+document.getElementById('btnAcct').onclick=()=>{
+  if(isGuest()){setLoginMode('login');showLogin();return}
+  save();
+  session='';localStorage.removeItem(SKEY);
+  S=freshData();render();switchTab('hall');
+  setLoginMode('login');showLogin();
+  toast('已登出，可切換帳號或訪客瀏覽');
+};
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.className='toast on';setTimeout(()=>t.className='toast',2600)}
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function exposed(){return S.myTests.length>0}
@@ -146,6 +267,8 @@ function ranked(){
 }
 function myRank(){if(!S.myApp||!exposed())return '—';const r=ranked().findIndex(a=>a.mine);return r<0?'—':'#'+(r+1)}
 function render(){
+  document.getElementById('acctLabel').textContent=isGuest()?'👀 訪客模式（只能瀏覽）':'👤 '+session;
+  document.getElementById('btnAcct').textContent=isGuest()?'登入':'登出／切換';
   document.getElementById('mCredit').textContent=S.credit;
   document.getElementById('mHelped').textContent=S.myTests.filter(t=>Date.now()-t.start<14*DAY).length;
   document.getElementById('mRank').textContent=myRank();
@@ -184,6 +307,7 @@ function render(){
 }
 let joinId=null,shotData='';
 window.openJoin=id=>{
+  if(!requireLogin('幫測'))return;
   joinId=id;shotData='';
   const a=S.apps.find(x=>x.id===id);
   document.getElementById('joinTitle').textContent='加入測試：'+a.name;
@@ -209,18 +333,22 @@ document.getElementById('btnConfirmJoin').onclick=()=>{
   switchTab('mine');
 };
 window.checkin=id=>{
+  if(!requireLogin('簽到'))return;
   const t=S.myTests.find(x=>x.appId===id);const today=new Date().toDateString();
   if(t.checkins.includes(today)){toast('今天已簽到');return}
   t.checkins.push(today);S.credit+=2;save();render();toast('簽到成功 +2 信用');
 };
 document.getElementById('btnRegister').onclick=()=>{
+  if(!requireLogin('登記 App'))return;
   const name=document.getElementById('fName').value.trim();
   if(!name){toast('請填 App 名稱');return}
   S.myApp={id:'mine',mine:true,name,group:document.getElementById('fGroup').value.trim(),optin:document.getElementById('fOptin').value.trim(),need:+document.getElementById('fNeed').value,have:Math.min(30,Math.max(0,+document.getElementById('fHave').value||0)),credit:S.credit,desc:'Android 封閉測試'};
   save();render();toast(exposed()?'登記完成，已曝光在大廳！':'登記完成，先幫測 1 個 App 才曝光');
 };
-window.simulateJoin=()=>{if(S.myApp.have<S.myApp.need){S.myApp.have++;save();render();toast('有人加入了！'+S.myApp.have+'/'+S.myApp.need)}};
-window.removeMyApp=()=>{S.myApp=null;save();render()};
+window.simulateJoin=()=>{
+  if(!requireLogin('操作'))return;if(S.myApp.have<S.myApp.need){S.myApp.have++;save();render();toast('有人加入了！'+S.myApp.have+'/'+S.myApp.need)}};
+window.removeMyApp=()=>{
+  if(!requireLogin('操作'))return;S.myApp=null;save();render()};
 function switchTab(name){
   document.querySelectorAll('.tab').forEach(t=>t.className='tab'+(t.id==='tab-'+name?' on':''));
   document.querySelectorAll('nav button').forEach(b=>b.className=b.dataset.tab===name?'on':'');
@@ -228,6 +356,7 @@ function switchTab(name){
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 render();
+if(!session){setLoginMode('login');showLogin()}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
