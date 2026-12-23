@@ -302,7 +302,7 @@ let session=localStorage.getItem(SKEY)||'';
 function freshData(){return{apps:[],myApp:null,myTests:[],credit:0,trust:100,trustLog:[],creditLog:[],reviewsDone:[],pairReviews:{},flags:[]}}
 function norm(d){d=d||freshData();d.creditLog=d.creditLog||[];d.reviewsDone=d.reviewsDone||[];d.pairReviews=d.pairReviews||{};d.flags=d.flags||[];d.myTests=d.myTests||[];d.apps=(d.apps||[]).filter(a=>a&&!a.demo&&!DEMO_APP_IDS.has(a.id));d.myTests=d.myTests.filter(t=>!isDemoTest(t));if(d.trust==null)d.trust=100;d.trustLog=d.trustLog||[];
   for(const t of d.myTests){t.day0Status=t.day0Status||t.status||'pending';t.day14Status=t.day14Status||'missing';t.day0ProofId=t.day0ProofId||t.proofId||''}
-  if(d.myApp){if(!d.myApp.reviewStatus)d.myApp.reviewStatus='pending';if(d.myApp.consoleHave==null)d.myApp.consoleHave=d.myApp.have||0;if(d.myApp.baseHave==null)d.myApp.baseHave=d.myApp.consoleHave;d.myApp.trust=d.trust}
+  if(d.myApp){if(!d.myApp.reviewStatus)d.myApp.reviewStatus='pending';if(d.myApp.reviewStatus==='pending')d.myApp.pendingUpload=true;if(d.myApp.consoleHave==null)d.myApp.consoleHave=d.myApp.have||0;if(d.myApp.baseHave==null)d.myApp.baseHave=d.myApp.consoleHave;d.myApp.trust=d.trust}
   return d}
 function seatsOf(a){return Math.max(a.need||12,14)}
 function coreReserveText(a){const core=Math.min(a.have||0,12),res=Math.max(0,(a.have||0)-12);return T('core')+' '+core+'/12 · '+T('reserve')+' '+res+'/2 · '+T('seats')+' '+(a.have||0)+'/'+seatsOf(a)}
@@ -401,7 +401,9 @@ async function initCloud(){
       for(const a of remoteApps){if(a&&!a.demo&&!DEMO_APP_IDS.has(a.id)&&!seen.has(a.id)){seen.add(a.id);merged.push(a)}}
       S.apps=merged;
       const mineRemote=remoteApps.find(a=>a.owner===session);
-      if(mineRemote&&(!S.myApp||(mineRemote.updatedAt||0)>(S.myApp.updatedAt||0))){
+      if(mineRemote&&S.myApp&&S.myApp.pendingUpload&&mineRemote.id===S.myApp.id&&(mineRemote.reviewStatus==='pending'||mineRemote.reviewStatus==='approved')){
+        S.myApp.pendingUpload=false;S.myApp.cloudSynced=true;S.myApp.reviewStatus=mineRemote.reviewStatus;persistLocal();
+      }else if(mineRemote&&(!S.myApp||(!S.myApp.pendingUpload&&(mineRemote.updatedAt||0)>(S.myApp.updatedAt||0)))){
         S.myApp={...mineRemote,mine:true};persistLocal();
       }
       render();
@@ -438,7 +440,13 @@ async function cloudSync(opts){
     if(opts.notify)toast('⚠️ 已存本機，尚未完成雲端登入；Google 登入後會自動上傳');
     return{ok:false,reason:'no-cloud-user'};
   }
-  if(cloudSyncing){for(let i=0;i<50&&cloudSyncing;i++)await new Promise(r=>setTimeout(r,100));if(cloudSyncing){cloudPending=true;return{ok:false,reason:'busy'}}}
+  if((cloudUser.email||'').toLowerCase()!==(session||'').toLowerCase()){
+    // 本機 session 與 Firebase 登入帳號不同（同機切帳號殘留）：禁止用錯 uid 寫入，登記會寫到別人文件或被規則擋
+    cloudPending=true;setCloudStatus('☁️ 帳號不一致，請重新 Google 登入');
+    if(opts.notify)toast('⚠️ 登入帳號不一致，請登出後用 '+session+' 重新 Google 登入，登記會自動上傳');
+    return{ok:false,reason:'account-mismatch'};
+  }
+  if(cloudSyncing){for(let i=0;i<50&&cloudSyncing;i++)await new Promise(r=>setTimeout(r,100));if(cloudSyncing){cloudPending=true;scheduleCloudSync();return{ok:false,reason:'busy'}}}
   cloudSyncing=true;cloudPending=false;
   const errors=[];
   const tryWrite=async(col,id,data)=>{try{await cloudWrite(col,id,data);return true}catch(e){errors.push(col+':'+cloudErrZh(e));return false}};
@@ -446,10 +454,14 @@ async function cloudSync(opts){
     await tryWrite('users',cloudUser.uid,{email:session,credit:realCredit(),trust:S.trust,deviceId,updatedAt:Date.now()});
     if(S.myApp){
       const payload={...S.myApp,credit:realCredit(),owner:session,ownerUid:cloudUser.uid,exposed:isAdmin()||helpedApproved(),updatedAt:Date.now()};
-      delete payload._docId;
-      if(S.myApp.cloudSynced&&!isAdmin())delete payload.reviewStatus; // 審核狀態由管理員改，避免覆蓋核准結果
-      await tryWrite('apps',cloudUser.uid,payload);
-      if(!errors.length)S.myApp.cloudSynced=true;
+      delete payload._docId;delete payload.pendingUpload;delete payload.cloudSynced;
+      // 新登記/重登記（pendingUpload）必須帶 reviewStatus:'pending'，管理員佇列才看得到；
+      // 已同步過的日常更新不帶，避免覆蓋管理員核准結果
+      if(S.myApp.pendingUpload||!S.myApp.cloudSynced)payload.reviewStatus='pending';
+      else if(!isAdmin())delete payload.reviewStatus;
+      const appOk=await tryWrite('apps',cloudUser.uid,payload);
+      if(appOk){S.myApp.cloudSynced=true;S.myApp.pendingUpload=false;persistLocal()}
+      else{S.myApp.pendingUpload=true;persistLocal();scheduleCloudSync()} // 失敗自動重試，不靜默卡本機
     }
     for(const t of S.myTests){
       if(isDemoTest(t))continue; // 示範幫測不上傳
@@ -707,9 +719,12 @@ function renderDisputes(){
 }
 function platformQueue(){
   const out=[];const seen=new Set();
-  const push=(a,owner)=>{if(a&&!seen.has(a.id)&&(a.reviewStatus==='pending'||a.reviewStatus==='delisted'||reportCount(a.id)>=3)){seen.add(a.id);out.push({a,owner})}};
-  if(S.myApp)push(S.myApp,session);
+  const push=(a,owner)=>{if(!a)return;const key=a._docId||((a.owner||owner||'')+'|'+a.id);
+    const st=a.reviewStatus||'pending'; // 舊文件缺 reviewStatus 視同待審，不漏佇列
+    if(!seen.has(key)&&(st==='pending'||st==='delisted'||reportCount(a.id)>=3)){seen.add(key);out.push({a:{...a,reviewStatus:st},owner})}};
   for(const a of remoteApps)push(a,a.owner);
+  for(const a of (S.apps||[]))push(a,a.owner);
+  if(S.myApp)push(S.myApp,session);
   return out;
 }
 function renderPlatformReview(){
@@ -924,11 +939,14 @@ document.getElementById('btnRegister').onclick=async()=>{
   if(!validGroup(group)){toast(T('badGroup'));return}
   if(!validOptin(optin)){toast(T('badOptin'));return}
   S.myApp={id:'mine-'+session,mine:true,name,mode:'link',reviewStatus:'pending',group,optin,need:+document.getElementById('fNeed').value,have:Math.min(30,Math.max(0,+document.getElementById('fHave').value||0)),baseHave:Math.min(30,Math.max(0,+document.getElementById('fHave').value||0)),consoleHave:Math.min(30,Math.max(0,+document.getElementById('fHave').value||0)),consoleUpdatedAt:Date.now(),credit:S.credit,trust:S.trust==null?100:S.trust,owner:session,desc:'Android closed test'};
-  S.myApp.updatedAt=Date.now();
+  S.myApp.updatedAt=Date.now();S.myApp.pendingUpload=true;S.myApp.cloudSynced=false;
   persistLocal();render();toast(T('reviewPending'));
-  const r=await cloudSync({notify:true});
-  if(r.ok)toast('☁️ 登記已送出雲端，等待平台審核');
+  let r=await cloudSync({notify:true});
+  if(!r.ok&&r.reason==='busy'){await new Promise(res=>setTimeout(res,1200));r=await cloudSync({notify:true})}
+  if(S.myApp&&!S.myApp.pendingUpload)toast('☁️ 登記已送出雲端，等待平台審核');
   else if(r.reason==='no-cloud-user')toast('⚠️ 登記已存本機，請完成 Google 登入後自動上傳');
+  else if(r.reason==='account-mismatch')toast('⚠️ 登記已存本機，登入帳號不一致，請重新 Google 登入後自動上傳');
+  else toast('⚠️ 登記尚未上雲端，系統會自動重試；請保持登入與網路');
 };
 window.removeMyApp=()=>{S.myApp=null;save();render()};
 /* ---------- paid boost (manual) ---------- */

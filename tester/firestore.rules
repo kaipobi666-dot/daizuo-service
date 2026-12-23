@@ -25,7 +25,9 @@ service cloud.firestore {
         || (isOwner(uid)
             && request.resource.data.owner == resource.data.owner
             && (!('reviewStatus' in request.resource.data)
-                || request.resource.data.reviewStatus == resource.data.reviewStatus));
+                || request.resource.data.reviewStatus == resource.data.reviewStatus
+                // 本人重登記只能回到待審核（修：舊文件已核准時重登記 pending 被擋、管理員看不到）
+                || request.resource.data.reviewStatus == 'pending'));
       allow delete: if isOwner(uid) || isAdmin();
     }
     // 幫測紀錄：本人可寫，登入者可讀
