@@ -4,359 +4,652 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>封測互助平台｜Google Play 封閉測試專用</title>
-<meta name="description" content="中文 Android 封測互助：先幫測別人才曝光、排名制、14 天追蹤。Google Play 封閉測試專用。">
+<meta name="description" content="Android 封測互助：先幫測別人才曝光、排名制、互相審核、14 天追蹤。Google Play 封閉測試專用。">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d47a1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--blue:#0d47a1;--blue2:#1565c0;--teal:#00897b;--amber:#f9a825;--bg:#eef3f8;--card:#fff;--ink:#17324f;--mut:#5b7186;--line:#d7e2ee;--red:#c62828;--green:#2e7d32}
+:root{--blue:#0d47a1;--blue2:#1565c0;--teal:#00897b;--bg:#eef3f8;--card:#fff;--ink:#17324f;--mut:#5b7186;--line:#d7e2ee;--red:#c62828;--green:#2e7d32}
 body{margin:0;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;background:var(--bg);color:var(--ink)}
 header{background:linear-gradient(135deg,var(--blue),var(--teal));color:#fff;padding:18px 16px 14px;position:sticky;top:0;z-index:5}
-header h1{margin:0;font-size:22px}
-header p{margin:4px 0 0;font-size:13px;opacity:.92}
-.me{display:flex;gap:8px;margin-top:12px}
-.me div{flex:1;background:rgba(255,255,255,.16);border-radius:12px;padding:8px;text-align:center}
-.me b{display:block;font-size:18px}
-.me span{font-size:11px;opacity:.9}
-main{padding:14px 14px 96px;max-width:560px;margin:0 auto}
+header h1{margin:0;font-size:22px}header p{margin:4px 0 0;font-size:13px;opacity:.92}
+.me{display:flex;gap:8px;margin-top:12px}.me div{flex:1;background:rgba(255,255,255,.16);border-radius:12px;padding:8px;text-align:center}
+.me b{display:block;font-size:18px}.me span{font-size:11px;opacity:.9}
+main{padding:14px 14px 100px;max-width:560px;margin:0 auto}
 .tab{display:none}.tab.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(13,71,161,.06)}
-.card h3{margin:0 0 4px;font-size:16px}
-.sub{color:var(--mut);font-size:13px;line-height:1.5}
-.row{display:flex;align-items:center;gap:10px}
-.rank{font-size:20px;font-weight:800;color:var(--blue);min-width:34px;text-align:center}
-.grow{flex:1;min-width:0}
-.bar{height:8px;background:#e3ecf5;border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.card h3{margin:0 0 4px;font-size:16px}.sub{color:var(--mut);font-size:13px;line-height:1.55}
+.row{display:flex;align-items:center;gap:10px}.rank{font-size:20px;font-weight:800;color:var(--blue);min-width:34px;text-align:center}
+.grow{flex:1;min-width:0}.bar{height:8px;background:#e3ecf5;border-radius:99px;overflow:hidden;margin:8px 0 4px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),#26a69a);border-radius:99px}
-.pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:#e3f2fd;color:var(--blue);margin-right:4px}
-.pill.warn{background:#fff3e0;color:#e65100}.pill.ok{background:#e8f5e9;color:var(--green)}.pill.grey{background:#eceff1;color:var(--mut)}
+.pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:#e3f2fd;color:var(--blue);margin:0 4px 4px 0}
+.pill.warn{background:#fff3e0;color:#e65100}.pill.ok{background:#e8f5e9;color:var(--green)}.pill.grey{background:#eceff1;color:var(--mut)}.pill.bad{background:#ffebee;color:var(--red)}.pill.gold{background:#fff8e1;color:#8d6e00}
 button{border:0;border-radius:12px;padding:11px 16px;font-size:15px;font-weight:700;cursor:pointer;background:var(--blue2);color:#fff;transition:transform .08s}
-button:active{transform:scale(.96)}
-button.ghost{background:#e3f2fd;color:var(--blue)}
-button:disabled{background:#b0bec5;cursor:default}
-button.full{width:100%}
+button:active{transform:scale(.96)}button.ghost{background:#e3f2fd;color:var(--blue)}button.danger{background:#ffebee;color:var(--red)}
+button.okbtn{background:var(--green)}button:disabled{background:#b0bec5;cursor:default}button.full{width:100%}
+.btnrow{display:flex;gap:8px}.btnrow button{flex:1}
 label{display:block;font-size:13px;font-weight:700;margin:12px 0 4px}
-input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:12px;font-size:15px;background:#fff}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:12px;font-size:15px;background:#fff;font-family:inherit}
 nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:6;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;background:none;color:var(--mut);border-radius:0;padding:9px 0 7px;font-size:12px;font-weight:600}
-nav button b{display:block;font-size:21px;line-height:1.15}
-nav button.on{color:var(--blue)}
-.price{font-size:24px;font-weight:800;color:var(--blue)}
-ul{margin:8px 0;padding-left:20px;font-size:14px;line-height:1.65}
+nav button{flex:1;background:none;color:var(--mut);border-radius:0;padding:9px 0 7px;font-size:11px;font-weight:600}
+nav button b{display:block;font-size:20px;line-height:1.15}nav button.on{color:var(--blue)}
+.price{font-size:24px;font-weight:800;color:var(--blue)}ul{margin:8px 0;padding-left:20px;font-size:14px;line-height:1.65}
 .notice{background:#fff8e1;border:1px solid #ffe082;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.55;margin-bottom:12px}
-.modal{position:fixed;inset:0;background:rgba(10,30,55,.55);display:none;align-items:flex-end;z-index:9}
-.modal.on{display:flex}
+.modal{position:fixed;inset:0;background:rgba(10,30,55,.55);display:none;align-items:flex-end;z-index:9}.modal.on{display:flex}
 .sheet{background:#fff;width:100%;max-width:560px;margin:0 auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
-.sheet h3{margin:0 0 6px}
-#shotPrev{max-width:100%;border-radius:12px;margin-top:8px;display:none}
-.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:#17324f;color:#fff;padding:11px 18px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:10;max-width:92vw;text-align:center}
-.toast.on{opacity:1;transform:translateX(-50%)}
-a{color:var(--blue2)}
-.badge{font-size:26px}
+.sheet h3{margin:0 0 6px}#shotPrev{max-width:100%;border-radius:12px;margin-top:8px;display:none}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%) translateY(20px);background:#17324f;color:#fff;padding:11px 18px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:92vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}a{color:var(--blue2)}.badge{font-size:26px}
 #loginPage{position:fixed;inset:0;z-index:20;background:linear-gradient(160deg,var(--blue),var(--teal));display:none;overflow:auto;padding:28px 18px calc(28px + env(safe-area-inset-bottom))}
-#loginPage.on{display:block}
-.loginBox{max-width:420px;margin:0 auto;color:#fff}
-.loginBox .logo{font-size:56px;text-align:center}
-.loginBox h1{text-align:center;margin:6px 0 4px;font-size:28px}
+#loginPage.on{display:block}.loginBox{max-width:420px;margin:0 auto;color:#fff}
+.loginBox .logo{font-size:56px;text-align:center}.loginBox h1{text-align:center;margin:6px 0 4px;font-size:28px}
 .loginBox .tag{text-align:center;opacity:.94;font-size:14px;line-height:1.6;margin:0 0 18px}
 .loginCard{background:#fff;color:var(--ink);border-radius:20px;padding:18px;box-shadow:0 10px 30px rgba(0,40,80,.25)}
-.loginCard h2{margin:0 0 4px;font-size:19px}
-.seg{display:flex;background:#e3ecf5;border-radius:12px;padding:4px;margin:12px 0}
-.seg button{flex:1;background:none;color:var(--mut);padding:9px}
-.seg button.on{background:#fff;color:var(--blue);box-shadow:0 1px 5px rgba(0,0,0,.12)}
+.loginCard h2{margin:0 0 4px;font-size:19px}.seg{display:flex;background:#e3ecf5;border-radius:12px;padding:4px;margin:12px 0}
+.seg button{flex:1;background:none;color:var(--mut);padding:9px}.seg button.on{background:#fff;color:var(--blue);box-shadow:0 1px 5px rgba(0,0,0,.12)}
 .loginErr{color:var(--red);font-size:13px;min-height:18px;margin-top:8px;line-height:1.45}
 .guestBtn{width:100%;margin-top:14px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.55)}
+.googleBtn{width:100%;background:#fff;color:#17324f;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:10px;padding:13px}
+.googleBtn .g{font-weight:900;font-size:19px;background:linear-gradient(90deg,#4285f4,#ea4335,#fbbc05,#34a853);-webkit-background-clip:text;background-clip:text;color:transparent}
+.or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:12px;margin:14px 0 2px}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
 .acct{display:flex;align-items:center;gap:8px;margin-top:12px;background:rgba(255,255,255,.14);border-radius:12px;padding:7px 10px;font-size:13px}
 .acct span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acct button{padding:6px 11px;font-size:13px;background:rgba(255,255,255,.22)}
-
+.proofImg{max-width:100%;border-radius:12px;margin:8px 0}
+.wall{display:grid;grid-template-columns:1fr 1fr;gap:10px}.wall .card{margin:0}
+@media(max-width:380px){.wall{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header>
-<h1>🤝 封測互助平台</h1>
-<p>Google Play 封閉測試專用（Android）・先幫測別人才曝光</p>
-<div class="acct"><span id="acctLabel">未登入</span><button id="btnAcct">登入</button></div>
+<h1>🤝 <span data-i18n="title">封測互助平台</span></h1>
+<p data-i18n="subtitle">Google Play 封閉測試專用（Android）・先幫測別人才曝光</p>
+<div class="acct"><span id="acctLabel">—</span><button id="btnLang">🌐 EN</button><button id="btnAcct">登入</button></div>
 <div class="me">
-<div><b id="mCredit">0</b><span>信用分</span></div>
-<div><b id="mHelped">0</b><span>幫測中</span></div>
-<div><b id="mRank">—</b><span>我的排名</span></div>
+<div><b id="mCredit">0</b><span data-i18n="credit">信用分</span></div>
+<div><b id="mHelped">0</b><span data-i18n="helping">幫測中</span></div>
+<div><b id="mRank">—</b><span data-i18n="myrank">我的排名</span></div>
+<div><b id="mCloud">💾</b><span id="cloudLabel">本機模式</span></div>
 </div>
 </header>
 <main>
 <section class="tab on" id="tab-hall">
-<div class="notice">規則：<b>先幫測 1 個 app，你的 app 才會曝光</b>；每天幫測往上爬，停測下滑。媒合目前為本機示範資料，真媒合後端下一階段上線。</div>
+<div class="notice" id="hallNotice"></div>
+<div id="rematchBox"></div>
 <div id="hallList"></div>
+<h3 style="margin:18px 0 10px" data-i18n="wall">🏆 成功案例牆（12 人＋14 天完成）</h3>
+<div class="wall" id="successWall"></div>
 </section>
 <section class="tab" id="tab-mine">
+<div class="card"><h3 data-i18n="remindTitle">🔔 掉隊提醒</h3>
+<p class="sub" id="remindDesc"></p>
+<button class="ghost full" id="btnNotify"></button></div>
 <div id="myTests"></div>
+</section>
+<section class="tab" id="tab-review">
+<div class="notice" id="reviewNotice"></div>
+<div id="reviewBox"></div>
+<div class="card"><h3 data-i18n="adminTitle">🛡️ 管理員複審（爭議處理）</h3>
+<p class="sub" data-i18n="adminDesc">互相審核有爭議時由管理員複審。示範模式可直接處理下方爭議案件。</p>
+<div id="disputeBox"></div></div>
 </section>
 <section class="tab" id="tab-myapp">
 <div id="myAppBox"></div>
 <div class="card">
-<h3>🚀 登記我的 Android App</h3>
-<p class="sub">只收 Google Play 封閉測試（Android）。登記後先幫測別人，才會出現在媒合大廳。</p>
-<label>App 名稱</label><input id="fName" placeholder="例：我的記帳 App">
+<h3 data-i18n="regTitle">🚀 登記我的 Android App</h3>
+<p class="sub" data-i18n="regDesc">只收 Google Play 封閉測試（Android）。登記後先幫測別人並通過互相審核，才會出現在媒合大廳。全程 App 內媒合，不私訊。</p>
+<label data-i18n="fName">App 名稱</label><input id="fName" placeholder="例：我的記帳 App">
+<label data-i18n="fMode">媒合模式</label>
+<select id="fMode"><option value="link" data-i18n="modeLink">連結模式（群組＋opt-in，推薦）</option><option value="email" data-i18n="modeEmail">信箱模式（開發者加測試者信箱）</option></select>
+<div id="linkFields">
 <label>Google Group 連結</label><input id="fGroup" placeholder="https://groups.google.com/g/...">
 <label>封測 opt-in 連結</label><input id="fOptin" placeholder="https://play.google.com/apps/testing/...">
-<label>需要測試者人數</label>
+</div>
+<p class="sub" id="emailModeDesc" style="display:none"></p>
+<label data-i18n="fNeed">需要測試者人數</label>
 <select id="fNeed"><option>12</option><option selected>15</option><option>18</option><option>20</option></select>
-<label>目前已加入人數</label><input id="fHave" type="number" min="0" max="30" value="0">
-<p></p><button class="full" id="btnRegister">登記 App</button>
+<label data-i18n="fHave">目前已加入人數</label><input id="fHave" type="number" min="0" max="30" value="0">
+<p></p><button class="full" id="btnRegister" data-i18n="btnRegister">登記 App</button>
 </div>
 </section>
 <section class="tab" id="tab-service">
-<div class="card"><h3>封測陪跑</h3><div class="price">NT$1,500<span class="sub">／一個 App</span></div>
-<ul><li>封閉測試湊測試者協助</li><li>互測媒合</li><li>14 天代管提醒</li><li>截圖證明追蹤與進度回報</li></ul></div>
-<div class="card"><h3>審核被拒救援</h3><div class="price">NT$2,000<span class="sub">／一次被拒</span></div>
-<ul><li>看拒絕信找真因（iOS / Android 皆可）</li><li>商店截圖 / 文案修改方向</li><li>申訴回覆代寫（中英對照）</li><li>重送前檢查清單</li></ul></div>
-<div class="card"><h3>全套上架陪跑</h3><div class="price">NT$4,900<span class="sub">／一個 App</span></div>
-<ul><li>封測陪跑全部內容</li><li>商店頁優化</li><li>審核跟進到正式上架</li><li>全程中文溝通</li></ul></div>
-<p class="sub">不保證湊滿人數、不保證過審；不買假測試者、不刷評價。</p>
-<a href="https://kaipobi666-dot.github.io/daizuo-service/#app-launch" target="_blank" rel="noopener"><button class="full">前往陪跑服務頁諮詢</button></a>
+<div id="serviceBox"></div>
+<div class="card"><h3 data-i18n="boostTitle">⚡ 付費加速（人工收款）</h3>
+<p class="sub" data-i18n="boostDesc">填表送出後，我們以信箱確認方案與匯款方式，確認收款才開通。不接線上金流、不會假裝已付款。</p>
+<label data-i18n="boostPlan">方案</label>
+<select id="bPlan">
+<option value="priority" data-i18n="planPriority">優先曝光 NT$990／14 天（排名置頂優先配對）</option>
+<option value="guarantee" data-i18n="planGuarantee">保證湊滿 NT$2,900（湊不滿全額退）</option>
+<option value="coach" data-i18n="planCoach">封測陪跑 NT$1,500</option>
+<option value="rescue" data-i18n="planRescue">審核被拒救援 NT$2,000</option>
+<option value="full" data-i18n="planFull">全套上架陪跑 NT$4,900</option>
+</select>
+<label data-i18n="boostName">稱呼</label><input id="bName" placeholder="">
+<label>Email</label><input id="bEmail" type="email" placeholder="you@example.com">
+<label data-i18n="boostNote">App 名稱／目前狀況</label><textarea id="bNote" rows="3"></textarea>
+<p></p><button class="full" id="btnBoost" data-i18n="btnBoost">送出申請（開啟信箱寄送）</button>
+<p></p><button class="full ghost" id="btnBoostCopy" data-i18n="btnBoostCopy">複製申請內容</button>
+<p class="sub" id="boostMsg"></p></div>
 </section>
 </main>
 <nav>
-<button data-tab="hall" class="on"><b>🏠</b>媒合大廳</button>
-<button data-tab="mine"><b>📋</b>我的測試</button>
-<button data-tab="myapp"><b>🚀</b>我的 App</button>
-<button data-tab="service"><b>⭐</b>陪跑服務</button>
+<button data-tab="hall" class="on"><b>🏠</b><span data-i18n="navHall">媒合大廳</span></button>
+<button data-tab="mine"><b>📋</b><span data-i18n="navMine">我的測試</span></button>
+<button data-tab="review"><b>🔍</b><span data-i18n="navReview">互相審核</span></button>
+<button data-tab="myapp"><b>🚀</b><span data-i18n="navMyApp">我的 App</span></button>
+<button data-tab="service"><b>⭐</b><span data-i18n="navService">陪跑服務</span></button>
 </nav>
 <div id="loginPage"><div class="loginBox">
 <div class="logo">🤝</div>
-<h1>封測互助平台</h1>
-<p class="tag">Google Play 封閉測試專用（Android）<br>先幫測別人，你的 App 才曝光・14 天追蹤・排名制</p>
+<h1 data-i18n="title">封測互助平台</h1>
+<p class="tag" data-i18n="loginTag">Google Play 封閉測試專用（Android）<br>先幫測別人，你的 App 才曝光・互相審核・14 天追蹤</p>
 <div class="loginCard">
+<button class="googleBtn" id="btnGoogle"><span class="g">G</span><span data-i18n="googleLogin">使用 Google 帳號登入</span></button>
+<p class="sub" id="googleNote" style="margin:8px 0 0"></p>
+<div class="or" data-i18n="orEmail">或用信箱密碼</div>
 <h2 id="loginTitle">登入</h2>
-<p class="sub">目前為本機帳號，資料只存在這台裝置；真雲端帳號（Firebase Auth）下一階段上線，不會假裝已雲端同步。</p>
-<div class="seg"><button id="segLogin" class="on">登入</button><button id="segRegister">註冊</button></div>
-<label>信箱</label><input id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com">
-<label>密碼</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="至少 6 個字元">
+<div class="seg"><button id="segLogin" class="on" data-i18n="login">登入</button><button id="segRegister" data-i18n="register">註冊</button></div>
+<label>Email</label><input id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com">
+<label data-i18n="password">密碼</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="至少 6 個字元">
 <div class="loginErr" id="loginErr"></div>
 <button class="full" id="btnLoginSubmit">登入</button>
-<p class="sub" style="margin:10px 0 0">密碼只以雜湊存在本機，不存明文、不外傳。換裝置資料不會跟著走（雲端版上線後才會）。</p>
+<p class="sub" id="loginNote" style="margin:10px 0 0"></p>
 </div>
-<button class="guestBtn" id="btnGuest">👀 先訪客瀏覽媒合大廳</button>
+<button class="guestBtn" id="btnGuest" data-i18n="guest">👀 先訪客瀏覽媒合大廳</button>
 </div></div>
 <div class="modal" id="joinModal"><div class="sheet">
 <h3 id="joinTitle">加入測試</h3>
 <p class="sub" id="joinSteps"></p>
-<label>安裝截圖證明（上傳預覽）</label>
+<label data-i18n="shotLabel">安裝截圖證明（上傳，將由其他開發者互相審核）</label>
 <input type="file" id="shotFile" accept="image/*">
 <img id="shotPrev" alt="截圖預覽">
-<label>一句話真實使用心得</label>
+<label data-i18n="noteLabel">一句話真實使用心得</label>
 <input id="joinNote" placeholder="例：打開玩了第一關，操作順暢">
 <p></p>
-<button class="full" id="btnConfirmJoin">我已加入並安裝，開始 14 天</button>
-<p></p><button class="full ghost" id="btnCancelJoin">取消</button>
+<button class="full" id="btnConfirmJoin" data-i18n="btnJoin">送出證明，等待互相審核</button>
+<p></p><button class="full ghost" id="btnCancelJoin" data-i18n="cancel">取消</button>
 </div></div>
 <div class="toast" id="toast"></div>
+<script src="firebase-config.js"></script>
 <script>
-const KEY='tester-platform-v1';
-const DAY=864e5;
+const DAY=864e5, AKEY='tester-accounts-v2', SKEY='tester-session-v1', LKEY='tester-last-email', PKEY='tester-proof-pool-v1', DKEY='tester-device-id', LANGKEY='tester-lang';
+/* ---------- i18n ---------- */
+const I={
+zh:{title:'封測互助平台',subtitle:'Google Play 封閉測試專用（Android）・先幫測別人才曝光',credit:'信用分',helping:'幫測中',myrank:'我的排名',local:'本機模式',cloud:'雲端同步',cloudOff:'雲端未啟用',
+wall:'🏆 成功案例牆（12 人＋14 天完成）',remindTitle:'🔔 掉隊提醒',adminTitle:'🛡️ 管理員複審（爭議處理）',adminDesc:'互相審核有爭議時由管理員複審。示範模式可直接處理下方爭議案件。',
+regTitle:'🚀 登記我的 Android App',regDesc:'只收 Google Play 封閉測試（Android）。登記後先幫測別人並通過互相審核，才會出現在媒合大廳。全程 App 內媒合，不私訊。',
+fName:'App 名稱',fMode:'媒合模式',modeLink:'連結模式（群組＋opt-in，推薦）',modeEmail:'信箱模式（開發者加測試者信箱）',fNeed:'需要測試者人數',fHave:'目前已加入人數',btnRegister:'登記 App',
+boostTitle:'⚡ 付費加速（人工收款）',boostDesc:'填表送出後，我們以信箱確認方案與匯款方式，確認收款才開通。不接線上金流、不會假裝已付款。',boostPlan:'方案',
+planPriority:'優先曝光 NT$990／14 天（排名置頂優先配對）',planGuarantee:'保證湊滿 NT$2,900（湊不滿全額退）',planCoach:'封測陪跑 NT$1,500',planRescue:'審核被拒救援 NT$2,000',planFull:'全套上架陪跑 NT$4,900',
+boostName:'稱呼',boostNote:'App 名稱／目前狀況',btnBoost:'送出申請（開啟信箱寄送）',btnBoostCopy:'複製申請內容',
+navHall:'媒合大廳',navMine:'我的測試',navReview:'互相審核',navMyApp:'我的 App',navService:'陪跑服務',
+loginTag:'Google Play 封閉測試專用（Android）<br>先幫測別人，你的 App 才曝光・互相審核・14 天追蹤',googleLogin:'使用 Google 帳號登入',orEmail:'或用信箱密碼',
+login:'登入',register:'註冊',password:'密碼',guest:'👀 先訪客瀏覽媒合大廳',shotLabel:'安裝截圖證明（上傳，將由其他開發者互相審核）',noteLabel:'一句話真實使用心得',
+btnJoin:'送出證明，等待互相審核',cancel:'取消',demo:'示範',mine:'我的 App',people:'人',lack:'還缺',full:'已湊滿 🎉',joinBtn:'加入測試，幫他湊人',
+pending:'⏳ 證明待互相審核',approved:'✓ 已加入測試（14 天追蹤中）',rejected:'✗ 證明被判虛假，可重新送出',
+hallNotice:'規則：<b>先幫測 1 個 app 並通過互相審核，你的 app 才曝光</b>；每天幫測往上爬，停測下滑。媒合走 App 內，不私訊。',
+reviewNotice:'互相審核：系統<b>隨機派審</b>，不能審自己的證明。回報「真實」通過給提交者信用；回報「虛假」必須選原因。審核者 +2 信用（每日上限內）。同一對人互相審核上限 2 次，防互刷。爭議由管理員複審。',
+remindDesc:'每日簽到追蹤 14 天；2 天未簽到警告、3 天未簽到標記掉隊並自動補媒合（大廳缺人即時反映）。本機提醒用瀏覽器通知，非伺服器推播。',
+notifyBtn:'開啟本機提醒通知',notifyOn:'✓ 本機提醒已開啟（非伺服器推播）',
+googleOff:'Google 登入需雲端後端（Firebase Auth）啟用後可用，目前為本機模式，請用信箱密碼或訪客瀏覽。',
+googleOn:'一鍵登入，不用記密碼（測試者本來就有 Google 帳號）。',
+loginLocal:'目前為本機帳號，資料只存這台裝置，密碼只存雜湊。雲端後端啟用後改 Firebase Auth 同步。',
+emailMode:'信箱模式：測試者申請後，你把他的信箱加進 Play Console 測試名單（信箱只在 App 內給雙方，不公開、不私訊）。',
+successDone:'完成 12 人＋14 天',inProgress:'進行中（尚未完成）',
+real:'✅ 真實',fake:'🚫 虛假',fakeReason:'虛假原因（必填）',submitReview:'送出審核',dispute:'提出爭議，請管理員複審',
+r1:'截圖不是這個 app',r2:'看不出有安裝開啟',r3:'重複截圖',r4:'截圖模糊看不清',r5:'其他（自填）',
+noReview:'目前沒有派給你的待審證明。幫測送出證明後，也來幫別人審核賺信用。',
+assigned:'隨機派審給你',submitter:'提交者',forApp:'幫測 App',note:'心得',noShot:'（無截圖，僅心得）',
+checkin:'今日打開簽到 +2 信用',checked:'今天已簽到',daysLeft:'還剩',dayOf:'第',days:'天',doneBadge:'14 天完成，徽章到手！',
+warnMiss:'⚠️ 已 {n} 天未簽到，再不打開將標記掉隊',dropped:'✗ 已掉隊（3 天未簽到），已自動補媒合，大廳缺人已更新',
+noTests:'還沒幫測任何 App',noTestsDesc:'去媒合大廳加入 1 個測試並通過互相審核，你的 App 才會曝光。',
+unexposed:'未曝光：先幫測 1 個 App 並通過審核',exposed:'曝光中・排名',noMyApp:'尚未登記 App。登記後先幫測別人並通過審核，才會出現在媒合大廳。',
+simulate:'模擬有人加入 +1（示範）',remove:'移除登記',deviceFlag:'⚠️ 同裝置多帳號標記',dupShot:'⚠️ 截圖與既有證明重複，已標記待複審',
+capHit:'今日信用已達上限 20',guestMode:'👀 訪客模式（只能瀏覽）',logout:'登出／切換',loginBtn:'登入',
+serviceHtml:`<div class="card"><h3>封測陪跑</h3><div class="price">NT$1,500<span class="sub">／一個 App</span></div><ul><li>封閉測試湊測試者協助</li><li>互測媒合</li><li>14 天代管提醒</li><li>截圖證明追蹤與進度回報</li></ul></div>
+<div class="card"><h3>審核被拒救援（iOS 諮詢）</h3><div class="price">NT$2,000<span class="sub">／一次被拒</span></div><ul><li>看拒絕信找真因（iOS / Android 皆可）</li><li>商店截圖 / 文案修改方向</li><li>申訴回覆代寫（中英對照）</li><li>重送前檢查清單</li></ul></div>
+<div class="card"><h3>全套上架陪跑</h3><div class="price">NT$4,900<span class="sub">／一個 App</span></div><ul><li>封測陪跑全部內容</li><li>商店頁優化</li><li>審核跟進到正式上架</li><li>全程中文溝通</li></ul></div>
+<p class="sub">不保證湊滿人數、不保證過審；不買假測試者、不刷評價。</p>
+<a href="https://kaipobi666-dot.github.io/daizuo-service/#app-launch" target="_blank" rel="noopener"><button class="full">前往陪跑服務頁諮詢</button></a>`},
+en:{title:'Closed Test Exchange',subtitle:'Google Play closed testing only (Android) · Test others first to get listed',credit:'Credit',helping:'Testing',myrank:'My rank',local:'Local mode',cloud:'Cloud sync',cloudOff:'Cloud off',
+wall:'🏆 Success Wall (12 testers + 14 days done)',remindTitle:'🔔 Dropout reminders',adminTitle:'🛡️ Admin review (disputes)',adminDesc:'Disputed peer reviews go to admin. Demo mode can resolve disputes below.',
+regTitle:'🚀 Register my Android app',regDesc:'Google Play closed tests only (Android). Test someone else and pass peer review to appear in the hall. All matching in-app, no DMs.',
+fName:'App name',fMode:'Matching mode',modeLink:'Link mode (Group + opt-in, recommended)',modeEmail:'Email mode (developer adds tester emails)',fNeed:'Testers needed',fHave:'Testers so far',btnRegister:'Register app',
+boostTitle:'⚡ Paid boost (manual payment)',boostDesc:'Submit the form and we confirm plan and payment by email. Activated only after payment is confirmed. No fake online checkout.',boostPlan:'Plan',
+planPriority:'Priority listing NT$990 / 14 days',planGuarantee:'Guaranteed fill NT$2,900 (full refund if not filled)',planCoach:'Closed-test coaching NT$1,500',planRescue:'Review rejection rescue NT$2,000',planFull:'Full launch coaching NT$4,900',
+boostName:'Your name',boostNote:'App name / current status',btnBoost:'Submit (opens email)',btnBoostCopy:'Copy application text',
+navHall:'Hall',navMine:'My tests',navReview:'Peer review',navMyApp:'My app',navService:'Coaching',
+loginTag:'Google Play closed testing only (Android)<br>Test others first · Peer review · 14-day tracking',googleLogin:'Sign in with Google',orEmail:'or email + password',
+login:'Log in',register:'Register',password:'Password',guest:'👀 Browse as guest',shotLabel:'Install screenshot proof (peer-reviewed by other developers)',noteLabel:'One-line real usage note',
+btnJoin:'Submit proof for peer review',cancel:'Cancel',demo:'Demo',mine:'My app',people:'testers',lack:'Need',full:'Full 🎉',joinBtn:'Join test, help fill',
+pending:'⏳ Proof pending peer review',approved:'✓ Joined (14-day tracking)',rejected:'✗ Proof judged fake, resubmit',
+hallNotice:'Rule: <b>test 1 app and pass peer review before your app is listed</b>. Test daily to climb; stop and you slide. All matching in-app, no DMs.',
+reviewNotice:'Peer review: proofs are <b>randomly assigned</b>; you cannot review your own. “Real” grants the submitter credit; “Fake” requires a reason. Reviewers earn +2 credit (daily cap). Same pair max 2 mutual reviews. Disputes go to admin.',
+remindDesc:'Daily check-in for 14 days; 2 missed days = warning, 3 = dropout + auto re-matching (hall updates instantly). Local browser notifications, not server push.',
+notifyBtn:'Enable local reminder notifications',notifyOn:'✓ Local reminders on (not server push)',
+googleOff:'Google sign-in needs the cloud backend (Firebase Auth). Local mode for now — use email/password or browse as guest.',
+googleOn:'One-tap sign-in, no password to remember.',
+loginLocal:'Local account for now; data stays on this device, password stored hashed only. Firebase Auth sync when cloud is enabled.',
+emailMode:'Email mode: after a tester applies, add their email to your Play Console tester list (emails shared in-app only, never public, no DMs).',
+successDone:'Completed 12 testers + 14 days',inProgress:'In progress (not completed)',
+real:'✅ Real',fake:'🚫 Fake',fakeReason:'Fake reason (required)',submitReview:'Submit review',dispute:'Dispute — admin re-review',
+r1:'Screenshot is not this app',r2:'No sign of install/open',r3:'Duplicate screenshot',r4:'Screenshot too blurry',r5:'Other (write your own)',
+noReview:'No proof assigned to you right now. Submit your own proof, then review others to earn credit.',
+assigned:'Randomly assigned to you',submitter:'Submitter',forApp:'Testing app',note:'Note',noShot:'(No screenshot, note only)',
+checkin:'Check in today +2 credit',checked:'Checked in today',daysLeft:'left',dayOf:'Day',days:'days',doneBadge:'14 days done, badge earned!',
+warnMiss:'⚠️ No check-in for {n} days — open the app or be marked dropped',dropped:'✗ Dropped (3 days no check-in). Auto re-matching done; hall updated',
+noTests:'No tests yet',noTestsDesc:'Join 1 test in the hall and pass peer review to get your app listed.',
+unexposed:'Not listed: test 1 app and pass review first',exposed:'Listed · Rank',noMyApp:'No app registered yet. Register, then test others and pass review to appear in the hall.',
+simulate:'Simulate +1 tester (demo)',remove:'Remove listing',deviceFlag:'⚠️ Multiple accounts on this device',dupShot:'⚠️ Screenshot duplicates an existing proof — flagged',
+capHit:'Daily credit cap 20 reached',guestMode:'👀 Guest (browse only)',logout:'Log out / switch',loginBtn:'Log in',
+serviceHtml:`<div class="card"><h3>Closed-test coaching</h3><div class="price">NT$1,500<span class="sub"> / app</span></div><ul><li>Tester recruiting help</li><li>Mutual-test matching</li><li>14-day managed reminders</li><li>Screenshot proof tracking</li></ul></div>
+<div class="card"><h3>Rejection rescue (iOS consulting)</h3><div class="price">NT$2,000<span class="sub"> / rejection</span></div><ul><li>Read the rejection letter, find the real cause</li><li>Screenshot / copy fix direction</li><li>Appeal drafting (EN/ZH)</li><li>Resubmission checklist</li></ul></div>
+<div class="card"><h3>Full launch coaching</h3><div class="price">NT$4,900<span class="sub"> / app</span></div><ul><li>Everything in coaching</li><li>Store listing optimization</li><li>Review follow-through to launch</li><li>Chinese/English support</li></ul></div>
+<p class="sub">No guarantee of filling or approval; no fake testers, no review farming.</p>
+<a href="https://kaipobi666-dot.github.io/daizuo-service/#app-launch" target="_blank" rel="noopener"><button class="full">Coaching service page</button></a>`}};
+let lang=new URLSearchParams(location.search).get('lang')||localStorage.getItem(LANGKEY)||'zh';
+if(lang!=='en')lang='zh';
+const T=k=>(I[lang][k]||I.zh[k]||k);
+function applyLang(){
+  document.documentElement.lang=lang==='en'?'en':'zh-TW';
+  document.querySelectorAll('[data-i18n]').forEach(el=>{const v=T(el.dataset.i18n);if(v)el.innerHTML=v});
+  document.getElementById('btnLang').textContent=lang==='en'?'🌐 中文':'🌐 EN';
+  document.getElementById('hallNotice').innerHTML=T('hallNotice');
+  document.getElementById('reviewNotice').innerHTML=T('reviewNotice');
+  document.getElementById('remindDesc').textContent=T('remindDesc');
+  document.getElementById('emailModeDesc').textContent=T('emailMode');
+  document.getElementById('serviceBox').innerHTML=T('serviceHtml');
+  document.getElementById('googleNote').textContent=cloudReady?T('googleOn'):T('googleOff');
+  document.getElementById('loginNote').textContent=T('loginLocal');
+  setLoginMode(loginMode);render();
+}
+document.getElementById('btnLang').onclick=()=>{lang=lang==='en'?'zh':'en';localStorage.setItem(LANGKEY,lang);applyLang()};
+/* ---------- device / anti-cheat identity ---------- */
+let deviceId=localStorage.getItem(DKEY);
+if(!deviceId){deviceId='dev-'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem(DKEY,deviceId)}
+/* ---------- seed / data ---------- */
 const seed=[
-{id:'popo',name:'啵啵舒壓館-擠粉刺痘痘',have:6,need:12,credit:86,group:'https://groups.google.com/g/popo-shuya-testers',optin:'https://play.google.com/apps/testing/org.eu.daizuo.shuya',demo:true,desc:'舒壓擠粉刺遊戲，開著玩一局就好'},
-{id:'goose',name:'Grease The Goose',have:9,need:12,credit:74,group:'https://groups.google.com/g/grease-the-goose-testers',optin:'https://play.google.com/apps/testing/com.greasethegoose.app',demo:true,desc:'運動提醒習慣 App'},
-{id:'minigoal',name:'MiniGoal',have:10,need:12,credit:68,group:'',optin:'',demo:true,desc:'習慣追蹤 App（平台媒合示範）'},
-{id:'board',name:'Board Gamer Finder',have:4,need:12,credit:52,group:'',optin:'',demo:true,desc:'桌遊玩家媒合（示範資料）'}
-];
-const AKEY='tester-accounts-v1',SKEY='tester-session-v1',LKEY='tester-last-email';
+{id:'popo',name:'啵啵舒壓館-擠粉刺痘痘',have:6,need:12,credit:86,mode:'link',group:'https://groups.google.com/g/popo-shuya-testers',optin:'https://play.google.com/apps/testing/org.eu.daizuo.shuya',demo:true,owner:'demo-popo',desc:'舒壓擠粉刺遊戲，開著玩一局就好'},
+{id:'goose',name:'Grease The Goose',have:9,need:12,credit:74,mode:'link',group:'https://groups.google.com/g/grease-the-goose-testers',optin:'https://play.google.com/apps/testing/com.greasethegoose.app',demo:true,owner:'demo-goose',desc:'運動提醒習慣 App'},
+{id:'minigoal',name:'MiniGoal',have:10,need:12,credit:68,mode:'email',group:'',optin:'',demo:true,owner:'demo-mini',desc:'習慣追蹤 App（信箱模式示範）'},
+{id:'board',name:'Board Gamer Finder',have:4,need:12,credit:52,mode:'link',group:'',optin:'',demo:true,owner:'demo-board',desc:'桌遊玩家媒合（示範資料）'}];
+const successSeed=[
+{name:'啵啵舒壓館-擠粉刺痘痘',done:false,info:'6/12・互測進行中',demo:true},
+{name:'Demo Habit App',done:true,info:'12/12・14 天完成・已申請正式版',demo:true},
+{name:'Demo Puzzle Game',done:true,info:'15/15・14 天完成・已上架',demo:true},
+{name:'Demo Finance Tool',done:true,info:'12/12・14 天完成',demo:true}];
+function seedPool(){return[
+{id:'proof-demo1',submitter:'demo-dev-a@example.com',appId:'popo',appName:'啵啵舒壓館-擠粉刺痘痘',note:'擠了鼻子粉刺，盤子有收集到',shot:'',shotHash:'demo-hash-1',status:'pending',createdAt:Date.now()-36e5,demo:true},
+{id:'proof-demo2',submitter:'demo-dev-b@example.com',appId:'goose',appName:'Grease The Goose',note:'Opened and set a reminder',shot:'',shotHash:'demo-hash-2',status:'pending',createdAt:Date.now()-72e5,demo:true},
+{id:'proof-demo3',submitter:'demo-dev-c@example.com',appId:'board',appName:'Board Gamer Finder',note:'（示範爭議案件）',shot:'',shotHash:'demo-hash-3',status:'disputed',verdict:'fake',reason:'r4',reviewer:'demo-dev-d@example.com',createdAt:Date.now()-864e5,demo:true}]}
+let pool;try{pool=JSON.parse(localStorage.getItem(PKEY))||seedPool()}catch(e){pool=seedPool()}
+function savePool(){localStorage.setItem(PKEY,JSON.stringify(pool))}
 let accounts={};try{accounts=JSON.parse(localStorage.getItem(AKEY))||{}}catch(e){}
-let session=localStorage.getItem(SKEY)||''; // email | 'guest' | ''
-function freshData(){return{apps:JSON.parse(JSON.stringify(seed)),myApp:null,myTests:[],credit:0,lastHelpDay:''}}
-function loadData(){
-  if(session&&session!=='guest'&&accounts[session])return accounts[session].data;
-  return freshData();
-}
+// migrate v1 accounts
+try{const old=JSON.parse(localStorage.getItem('tester-accounts-v1'));if(old&&!Object.keys(accounts).length){accounts=old;}}catch(e){}
+let session=localStorage.getItem(SKEY)||'';
+function freshData(){return{apps:JSON.parse(JSON.stringify(seed)),myApp:null,myTests:[],credit:0,creditLog:[],reviewsDone:[],pairReviews:{},flags:[]}}
+function norm(d){d=d||freshData();d.creditLog=d.creditLog||[];d.reviewsDone=d.reviewsDone||[];d.pairReviews=d.pairReviews||{};d.flags=d.flags||[];d.myTests=d.myTests||[];d.apps=d.apps||JSON.parse(JSON.stringify(seed));return d}
+function loadData(){if(session&&session!=='guest'&&accounts[session])return norm(accounts[session].data);return freshData()}
 let S=loadData();
-function save(){
-  if(session&&session!=='guest'&&accounts[session]){
-    accounts[session].data=S;
-    localStorage.setItem(AKEY,JSON.stringify(accounts));
-  }
-}
+function save(){if(session&&session!=='guest'&&accounts[session]){accounts[session].data=S;localStorage.setItem(AKEY,JSON.stringify(accounts));cloudSync()}}
 function isGuest(){return !session||session==='guest'}
-async function hashPass(email,pass){
-  const txt=email+'|'+pass+'|tester-platform';
-  try{
-    const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));
-    return 'sha256:'+[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
-  }catch(e){
-    let h=5381;for(let i=0;i<txt.length;i++)h=((h<<5)+h+txt.charCodeAt(i))>>>0;
-    return 'djb2:'+h.toString(16);
-  }
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.className='toast on';setTimeout(()=>t.className='toast',2800)}
+async function sha(txt){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(let i=0;i<txt.length;i++)h=((h<<5)+h+txt.charCodeAt(i))>>>0;return'djb2'+h.toString(16)}}
+/* daily credit cap 20 */
+function grantCredit(amt,why){
+  const today=new Date().toDateString();
+  const used=S.creditLog.filter(l=>l.day===today).reduce((s,l)=>s+l.amt,0);
+  const grant=Math.max(0,Math.min(amt,20-used));
+  if(grant>0){S.credit+=grant;S.creditLog.push({day:today,amt:grant,why,at:Date.now()})}
+  if(grant<amt)toast(T('capHit'));
+  return grant;
 }
+/* ---------- cloud (Firebase) ---------- */
+let cloudReady=false,cloudUser=null,fb=null;
+async function initCloud(){
+  const cfg=window.TESTER_FIREBASE_CONFIG;
+  if(!cfg||!cfg.apiKey){cloudReady=false;updateCloudLabel();return}
+  try{
+    const appMod=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+    const authMod=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
+    const fsMod=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+    const app=appMod.initializeApp(cfg);
+    fb={auth:authMod.getAuth(app),db:fsMod.getFirestore(app),authMod,fsMod};
+    cloudReady=true;
+    authMod.onAuthStateChanged(fb.auth,u=>{cloudUser=u;updateCloudLabel();
+      if(u&&session!==u.email){if(!accounts[u.email])accounts[u.email]={hash:'google',data:freshData(),createdAt:Date.now(),deviceId};enterSession(u.email)}});
+    // live apps sync
+    fsMod.onSnapshot(fsMod.collection(fb.db,'apps'),snap=>{
+      const remote=[];snap.forEach(d=>remote.push({id:d.id,...d.data()}));
+      if(remote.length){S.apps=remote;render()}
+    },()=>{});
+  }catch(e){cloudReady=false}
+  updateCloudLabel();applyLang();
+}
+function updateCloudLabel(){
+  document.getElementById('mCloud').textContent=cloudReady?'☁️':'💾';
+  document.getElementById('cloudLabel').textContent=cloudReady?T('cloud'):T('local');
+}
+async function cloudSync(){
+  if(!cloudReady||!cloudUser||isGuest())return;
+  try{
+    const{doc,setDoc}=fb.fsMod;
+    await setDoc(doc(fb.db,'users',cloudUser.uid),{email:session,credit:S.credit,deviceId,updatedAt:Date.now()},{merge:true});
+    if(S.myApp)await setDoc(doc(fb.db,'apps',cloudUser.uid),{...S.myApp,owner:session,updatedAt:Date.now()},{merge:true});
+    for(const t of S.myTests)await setDoc(doc(fb.db,'tests',cloudUser.uid+'_'+t.appId),{...t,tester:session,shot:''},{merge:true});
+  }catch(e){}
+}
+document.getElementById('btnGoogle').onclick=async()=>{
+  if(!cloudReady){toast(T('googleOff'));return}
+  try{await fb.authMod.signInWithPopup(fb.auth,new fb.authMod.GoogleAuthProvider())}
+  catch(e){document.getElementById('loginErr').textContent=String(e.message||e)}
+};
+/* ---------- auth (local fallback) ---------- */
 let loginMode='login';
-function setLoginMode(m){
-  loginMode=m;
+function setLoginMode(m){loginMode=m;
   document.getElementById('segLogin').className=m==='login'?'on':'';
   document.getElementById('segRegister').className=m==='register'?'on':'';
-  document.getElementById('loginTitle').textContent=m==='login'?'登入':'註冊本機帳號';
-  document.getElementById('btnLoginSubmit').textContent=m==='login'?'登入':'註冊並登入';
-  document.getElementById('loginPass').autocomplete=m==='login'?'current-password':'new-password';
-  document.getElementById('loginErr').textContent='';
-}
-function showLogin(){
-  document.getElementById('loginEmail').value=localStorage.getItem(LKEY)||'';
-  document.getElementById('loginPass').value='';
-  document.getElementById('loginErr').textContent='';
-  document.getElementById('loginPage').className='on';
-}
+  document.getElementById('loginTitle').textContent=m==='login'?T('login'):T('register');
+  document.getElementById('btnLoginSubmit').textContent=m==='login'?T('login'):T('register');
+  document.getElementById('loginErr').textContent='';}
+function showLogin(){document.getElementById('loginEmail').value=localStorage.getItem(LKEY)||'';document.getElementById('loginPass').value='';document.getElementById('loginPage').className='on'}
 function hideLogin(){document.getElementById('loginPage').className=''}
-function requireLogin(action){
-  if(!isGuest())return true;
-  toast('訪客只能瀏覽，'+action+'請先登入');
-  setLoginMode('login');showLogin();
-  return false;
-}
-function enterSession(email){
-  session=email;
-  localStorage.setItem(SKEY,email);
-  if(email!=='guest')localStorage.setItem(LKEY,email);
-  S=loadData();hideLogin();render();switchTab('hall');
-}
+function requireLogin(action){if(!isGuest())return true;toast(action);setLoginMode('login');showLogin();return false}
+function deviceAccounts(){return Object.keys(accounts).filter(e=>accounts[e].deviceId===deviceId)}
+function enterSession(email){session=email;localStorage.setItem(SKEY,email);if(email!=='guest')localStorage.setItem(LKEY,email);S=loadData();hideLogin();render();switchTab('hall')}
 document.getElementById('segLogin').onclick=()=>setLoginMode('login');
 document.getElementById('segRegister').onclick=()=>setLoginMode('register');
-document.getElementById('btnGuest').onclick=()=>{enterSession('guest');toast('訪客模式：可瀏覽大廳，登記/幫測需登入')};
+document.getElementById('btnGuest').onclick=()=>enterSession('guest');
 document.getElementById('btnLoginSubmit').onclick=async()=>{
-  const email=document.getElementById('loginEmail').value.trim().toLowerCase();
-  const pass=document.getElementById('loginPass').value;
-  const err=document.getElementById('loginErr');
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){err.textContent='請填正確的信箱格式';return}
-  if(pass.length<6){err.textContent='密碼至少 6 個字元';return}
-  const hash=await hashPass(email,pass);
-  if(loginMode==='register'){
-    if(accounts[email]){err.textContent='這個信箱已註冊，請切換到「登入」';return}
-    let data=freshData();
-    // 舊版單機資料第一次註冊時併入此帳號，不遺失
+  const email=document.getElementById('loginEmail').value.trim().toLowerCase(),pass=document.getElementById('loginPass').value,err=document.getElementById('loginErr');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){err.textContent='Email?';return}
+  if(pass.length<6){err.textContent='Password ≥ 6';return}
+  if(cloudReady){ // Firebase email/password
     try{
-      const legacy=JSON.parse(localStorage.getItem(KEY));
-      if(legacy&&legacy.apps&&!Object.keys(accounts).length){data=legacy;localStorage.removeItem(KEY)}
-    }catch(e){}
-    accounts[email]={hash,data,createdAt:Date.now()};
+      if(loginMode==='register')await fb.authMod.createUserWithEmailAndPassword(fb.auth,email,pass);
+      else await fb.authMod.signInWithEmailAndPassword(fb.auth,email,pass);
+      if(!accounts[email])accounts[email]={hash:'firebase',data:freshData(),createdAt:Date.now(),deviceId};
+      enterSession(email);return;
+    }catch(e){err.textContent=String(e.message||e);return}
+  }
+  const hash='sha256:'+await sha(email+'|'+pass+'|tester-platform');
+  if(loginMode==='register'){
+    if(accounts[email]){err.textContent=lang==='en'?'Already registered, log in':'已註冊，請登入';return}
+    accounts[email]={hash,data:freshData(),createdAt:Date.now(),deviceId};
     localStorage.setItem(AKEY,JSON.stringify(accounts));
-    enterSession(email);toast('註冊成功，已登入（本機帳號）');
+    enterSession(email);toast(lang==='en'?'Registered (local account)':'註冊成功（本機帳號）');
+    if(deviceAccounts().length>1)toast(T('deviceFlag'));
   }else{
-    if(!accounts[email]){err.textContent='查無此信箱，請先註冊（本機帳號，換裝置需重新註冊）';return}
-    if(accounts[email].hash!==hash){err.textContent='密碼不正確';return}
-    enterSession(email);toast('登入成功');
+    if(!accounts[email]){err.textContent=lang==='en'?'No such email, register first':'查無此信箱，請先註冊';return}
+    if(accounts[email].hash!==hash){err.textContent=lang==='en'?'Wrong password':'密碼不正確';return}
+    accounts[email].deviceId=deviceId;enterSession(email);toast(lang==='en'?'Welcome back':'登入成功');
   }
 };
 document.getElementById('loginPass').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('btnLoginSubmit').click()});
 document.getElementById('btnAcct').onclick=()=>{
   if(isGuest()){setLoginMode('login');showLogin();return}
-  save();
-  session='';localStorage.removeItem(SKEY);
-  S=freshData();render();switchTab('hall');
-  setLoginMode('login');showLogin();
-  toast('已登出，可切換帳號或訪客瀏覽');
+  save();if(cloudReady&&cloudUser)fb.authMod.signOut(fb.auth).catch(()=>{});
+  session='';localStorage.removeItem(SKEY);S=freshData();render();switchTab('hall');setLoginMode('login');showLogin();
 };
-function toast(m){const t=document.getElementById('toast');t.textContent=m;t.className='toast on';setTimeout(()=>t.className='toast',2600)}
-function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function exposed(){return S.myTests.length>0}
+/* ---------- hall / ranking ---------- */
+function exposed(){return S.myTests.some(t=>t.status==='approved')}
 function ranked(){
   const list=S.apps.filter(a=>!a.mine).slice();
   if(S.myApp&&exposed())list.push(S.myApp);
-  // 排名：缺人多優先 + 信用分；我幫測越多排名越前（boost）
-  const boost=S.myTests.length*8;
-  return list.sort((a,b)=>((b.need-b.have)*10+b.credit+(b.mine?boost:0))-((a.need-a.have)*10+a.credit+(a.mine?boost:0)));
+  const boost=S.myTests.filter(t=>t.status==='approved').length*8;
+  return list.sort((a,b)=>(((b.boostUntil&&b.boostUntil>Date.now())?1e6:0)+(b.need-b.have)*10+b.credit+(b.mine?boost:0))-(((a.boostUntil&&a.boostUntil>Date.now())?1e6:0)+(a.need-a.have)*10+a.credit+(a.mine?boost:0)));
 }
-function myRank(){if(!S.myApp||!exposed())return '—';const r=ranked().findIndex(a=>a.mine);return r<0?'—':'#'+(r+1)}
+function myRank(){if(!S.myApp||!exposed())return'—';const r=ranked().findIndex(a=>a.mine);return r<0?'—':'#'+(r+1)}
+function checkDropouts(){
+  let changed=false;
+  for(const t of S.myTests){
+    if(t.status!=='approved'||t.dropped)continue;
+    const last=t.lastActivity||t.start;
+    if(Date.now()-last>=3*DAY&&Date.now()-t.start<14*DAY){
+      t.dropped=true;changed=true;
+      const a=S.apps.find(x=>x.id===t.appId);if(a&&a.have>0)a.have--;
+    }
+  }
+  if(changed)save();
+  return changed;
+}
 function render(){
-  document.getElementById('acctLabel').textContent=isGuest()?'👀 訪客模式（只能瀏覽）':'👤 '+session;
-  document.getElementById('btnAcct').textContent=isGuest()?'登入':'登出／切換';
+  checkDropouts();
+  document.getElementById('acctLabel').textContent=isGuest()?T('guestMode'):'👤 '+session;
+  document.getElementById('btnAcct').textContent=isGuest()?T('loginBtn'):T('logout');
   document.getElementById('mCredit').textContent=S.credit;
-  document.getElementById('mHelped').textContent=S.myTests.filter(t=>Date.now()-t.start<14*DAY).length;
+  document.getElementById('mHelped').textContent=S.myTests.filter(t=>t.status==='approved'&&!t.dropped&&Date.now()-t.start<14*DAY).length;
   document.getElementById('mRank').textContent=myRank();
-  const hall=document.getElementById('hallList');
-  hall.innerHTML=ranked().map((a,i)=>{
-    const joined=S.myTests.some(t=>t.appId===a.id);
-    const lack=Math.max(0,a.need-a.have);
+  updateCloudLabel();
+  const dropped=S.myTests.filter(t=>t.dropped);
+  document.getElementById('rematchBox').innerHTML=dropped.length?`<div class="notice">${T('dropped')}（${dropped.map(t=>esc(t.name)).join('、')}）</div>`:'';
+  document.getElementById('hallList').innerHTML=ranked().map((a,i)=>{
+    const t=S.myTests.find(x=>x.appId===a.id&&!x.dropped),lack=Math.max(0,a.need-a.have);
+    let btn='';
+    if(!a.mine){
+      if(t&&t.status==='pending')btn=`<button class="full" disabled>${T('pending')}</button>`;
+      else if(t&&t.status==='approved')btn=`<button class="full" disabled>${T('approved')}</button>`;
+      else if(t&&t.status==='rejected')btn=`<button class="full danger" onclick="openJoin('${a.id}')">${T('rejected')}</button>`;
+      else btn=`<button class="full" onclick="openJoin('${a.id}')">${T('joinBtn')}</button>`;
+    }
     return `<div class="card"><div class="row"><div class="rank">#${i+1}</div><div class="grow">
-    <h3>${esc(a.name)} ${a.mine?'<span class="pill ok">我的 App</span>':''}${a.demo?'<span class="pill grey">示範</span>':''}</h3>
-    <div class="sub">${esc(a.desc||'Android 封閉測試')}</div>
-    <div><span class="pill">${a.have}/${a.need} 人</span><span class="pill ${lack?'warn':'ok'}">${lack?'還缺 '+lack+' 人':'已湊滿'}</span><span class="pill">信用 ${a.credit}</span></div>
-    <div class="bar"><i style="width:${Math.min(100,a.have/a.need*100)}%"></i></div></div></div>
-    ${a.mine?'':joined?'<button class="full" disabled>✓ 已加入測試（14 天追蹤中）</button>':`<button class="full" onclick="openJoin('${a.id}')">加入測試，幫他湊人</button>`}
-    </div>`}).join('')||'<div class="card sub">目前沒有待媒合的 App</div>';
-  const mt=document.getElementById('myTests');
-  mt.innerHTML=S.myTests.length?S.myTests.map(t=>{
-    const days=Math.floor((Date.now()-t.start)/DAY),left=Math.max(0,14-days),done=left===0;
-    return `<div class="card"><div class="row"><div class="badge">${done?'🏅':'📱'}</div><div class="grow">
-    <h3>${esc(t.name)}</h3><div class="sub">${done?'14 天完成，徽章到手！':'第 '+(days+1)+' 天／14 天，還剩 '+left+' 天，別刪 App、偶爾打開'}</div>
+    <h3>${esc(a.name)} ${a.mine?`<span class="pill ok">${T('mine')}</span>`:''}${a.demo?`<span class="pill grey">${T('demo')}</span>`:''}${a.boostUntil&&a.boostUntil>Date.now()?'<span class="pill gold">⚡</span>':''}</h3>
+    <div class="sub">${esc(a.desc||'Android closed test')}</div>
+    <div><span class="pill">${a.have}/${a.need} ${T('people')}</span><span class="pill ${lack?'warn':'ok'}">${lack?T('lack')+' '+lack:T('full')}</span><span class="pill">${T('credit')} ${a.credit}</span><span class="pill grey">${a.mode==='email'?'✉️ Email':'🔗 Link'}</span></div>
+    <div class="bar"><i style="width:${Math.min(100,a.have/a.need*100)}%"></i></div></div></div>${btn}</div>`}).join('');
+  document.getElementById('successWall').innerHTML=successSeed.map(c=>`<div class="card"><div class="badge">${c.done?'🏅':'⏳'}</div><h3>${esc(c.name)}</h3><div class="sub">${esc(c.info)}</div><span class="pill ${c.done?'ok':'warn'}">${c.done?T('successDone'):T('inProgress')}</span>${c.demo?`<span class="pill grey">${T('demo')}</span>`:''}</div>`).join('');
+  // my tests
+  const nb=document.getElementById('btnNotify');
+  nb.textContent=('Notification' in window&&Notification.permission==='granted')?T('notifyOn'):T('notifyBtn');
+  document.getElementById('myTests').innerHTML=S.myTests.length?S.myTests.map(t=>{
+    const days=Math.floor((Date.now()-t.start)/DAY),left=Math.max(0,14-days),done=t.status==='approved'&&left===0;
+    const missed=Math.floor((Date.now()-(t.lastActivity||t.start))/DAY);
+    const statusPill=t.status==='pending'?`<span class="pill warn">${T('pending')}</span>`:t.status==='rejected'?`<span class="pill bad">${T('rejected')}${t.rejectReason?'：'+esc(t.rejectReason):''}</span>`:`<span class="pill ok">${T('approved')}</span>`;
+    return `<div class="card"><div class="row"><div class="badge">${done?'🏅':t.dropped?'✗':'📱'}</div><div class="grow">
+    <h3>${esc(t.name)}</h3>${statusPill}
+    <div class="sub">${t.dropped?T('dropped'):done?T('doneBadge'):T('dayOf')+' '+(days+1)+' / 14 '+T('days')+' · '+T('daysLeft')+' '+left+' '+T('days')}</div>
+    ${!t.dropped&&t.status==='approved'&&missed>=2&&left>0?`<div class="sub" style="color:var(--red)">${T('warnMiss').replace('{n}',missed)}</div>`:''}
     <div class="bar"><i style="width:${Math.min(100,(days+1)/14*100)}%"></i></div>
-    ${t.note?'<div class="sub">心得：'+esc(t.note)+'</div>':''}
-    ${t.shot?'<img src="'+t.shot+'" style="max-width:140px;border-radius:10px;margin-top:6px" alt="證明截圖">':''}
-    </div></div>${done?'':`<button class="ghost full" onclick="checkin('${t.appId}')">今日打開簽到 +2 信用</button>`}</div>`}).join('')
-    :'<div class="card"><h3>還沒幫測任何 App</h3><p class="sub">去媒合大廳加入 1 個測試，你的 App 才會曝光。</p></div>';
+    ${t.note?`<div class="sub">${T('note')}：${esc(t.note)}</div>`:''}
+    ${t.shot?`<img class="proofImg" style="max-width:140px" src="${t.shot}" alt="proof">`:''}
+    </div></div>
+    ${t.status==='rejected'?`<div class="btnrow"><button onclick="openJoin('${t.appId}')">${T('rejected')}</button><button class="ghost" onclick="disputeProof('${t.proofId}')">${T('dispute')}</button></div>`:''}
+    ${t.status==='approved'&&!done&&!t.dropped?`<button class="ghost full" onclick="checkin('${t.appId}')">${t.checkins&&t.checkins.includes(new Date().toDateString())?T('checked'):T('checkin')}</button>`:''}
+    </div>`}).join('')
+    :`<div class="card"><h3>${T('noTests')}</h3><p class="sub">${T('noTestsDesc')}</p></div>`;
+  renderReview();
+  // my app
   const box=document.getElementById('myAppBox');
-  if(S.myApp){
-    const a=S.myApp,lack=Math.max(0,a.need-a.have);
+  if(S.myApp){const a=S.myApp,lack=Math.max(0,a.need-a.have);
     box.innerHTML=`<div class="card"><h3>${esc(a.name)}</h3>
-    <div><span class="pill">${a.have}/${a.need} 人</span><span class="pill ${lack?'warn':'ok'}">${lack?'還缺 '+lack+' 人':'已湊滿 🎉'}</span>
-    <span class="pill ${exposed()?'ok':'warn'}">${exposed()?'曝光中・排名 '+myRank():'未曝光：先幫測 1 個 App'}</span></div>
+    <div><span class="pill">${a.have}/${a.need} ${T('people')}</span><span class="pill ${lack?'warn':'ok'}">${lack?T('lack')+' '+lack:T('full')}</span>
+    <span class="pill ${exposed()?'ok':'warn'}">${exposed()?T('exposed')+' '+myRank():T('unexposed')}</span>
+    <span class="pill grey">${a.mode==='email'?'✉️ Email':'🔗 Link'}</span>
+    ${deviceAccounts().length>1?`<span class="pill bad">${T('deviceFlag')}</span>`:''}</div>
     <div class="bar"><i style="width:${Math.min(100,a.have/a.need*100)}%"></i></div>
-    <p class="sub">群組：${esc(a.group||'未填')}<br>Opt-in：${esc(a.optin||'未填')}</p>
-    <button class="ghost" onclick="simulateJoin()">模擬有人加入 +1（示範）</button>
-    <button class="ghost" onclick="removeMyApp()">移除登記</button></div>`;
-  }else box.innerHTML='<div class="notice">尚未登記 App。登記後先幫測別人，你的 App 才會出現在媒合大廳。</div>';
+    <p class="sub">${a.mode==='email'?T('emailMode'):'Group: '+esc(a.group||'—')+'<br>Opt-in: '+esc(a.optin||'—')}</p>
+    <button class="ghost" onclick="simulateJoin()">${T('simulate')}</button>
+    <button class="ghost" onclick="removeMyApp()">${T('remove')}</button></div>`;
+  }else box.innerHTML=`<div class="notice">${T('noMyApp')}</div>`;
 }
-let joinId=null,shotData='';
+/* ---------- peer review ---------- */
+function assignedProof(){
+  if(isGuest())return null;
+  const cands=pool.filter(p=>p.status==='pending'&&p.submitter!==session&&(S.pairReviews[p.submitter]||0)<2&&!S.reviewsDone.includes(p.id));
+  if(!cands.length)return null;
+  // deterministic-ish random assignment per day+user
+  let h=0;const s=session+new Date().toDateString();for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;
+  return cands[h%cands.length];
+}
+function renderReview(){
+  const box=document.getElementById('reviewBox');
+  if(isGuest()){box.innerHTML=`<div class="card sub">${T('guestMode')}</div>`;}
+  else{
+    const p=assignedProof();
+    if(!p)box.innerHTML=`<div class="card sub">${T('noReview')}</div>`;
+    else box.innerHTML=`<div class="card"><span class="pill gold">🎲 ${T('assigned')}</span>${p.demo?`<span class="pill grey">${T('demo')}</span>`:''}${p.dupFlag?`<span class="pill bad">${T('dupShot')}</span>`:''}
+    <h3>${T('forApp')}：${esc(p.appName)}</h3>
+    <div class="sub">${T('submitter')}：${esc(p.submitter)}<br>${T('note')}：${esc(p.note||'')}</div>
+    ${p.shot?`<img class="proofImg" src="${p.shot}" alt="proof">`:`<p class="sub">${T('noShot')}</p>`}
+    <div class="seg"><button id="vReal" class="on" onclick="setVerdict('real')">${T('real')}</button><button id="vFake" onclick="setVerdict('fake')">${T('fake')}</button></div>
+    <div id="fakeBox" style="display:none">
+    <label>${T('fakeReason')}</label>
+    <select id="fakeReason"><option value="">—</option><option value="r1">${T('r1')}</option><option value="r2">${T('r2')}</option><option value="r3">${T('r3')}</option><option value="r4">${T('r4')}</option><option value="r5">${T('r5')}</option></select>
+    <input id="fakeOther" placeholder="${T('r5')}" style="margin-top:8px;display:none">
+    </div>
+    <p></p><button class="full" onclick="submitReview('${p.id}')">${T('submitReview')}</button></div>`;
+    const fr=document.getElementById('fakeReason');
+    if(fr)fr.onchange=()=>{document.getElementById('fakeOther').style.display=fr.value==='r5'?'block':'none'};
+  }
+  const disputes=pool.filter(p=>p.status==='disputed');
+  document.getElementById('disputeBox').innerHTML=disputes.length?disputes.map(p=>`<div class="card" style="box-shadow:none"><h3>${esc(p.appName)} ${p.demo?`<span class="pill grey">${T('demo')}</span>`:''}</h3>
+  <div class="sub">${T('submitter')}：${esc(p.submitter)}<br>${T('note')}：${esc(p.note||'')}<br>${T('fake')}：${esc(T(p.reason)||p.reason||'')}</div>
+  ${p.shot?`<img class="proofImg" src="${p.shot}" alt="proof">`:''}
+  <div class="btnrow"><button class="okbtn" onclick="adminResolve('${p.id}',true)">${T('real')}</button><button class="danger" onclick="adminResolve('${p.id}',false)">${T('fake')}</button></div></div>`).join('')
+  :`<p class="sub">—</p>`;
+}
+let verdict='real';
+window.setVerdict=v=>{verdict=v;document.getElementById('vReal').className=v==='real'?'on':'';document.getElementById('vFake').className=v==='fake'?'on':'';document.getElementById('fakeBox').style.display=v==='fake'?'block':'none'};
+function applyVerdict(p,isReal,reasonText){
+  p.status=isReal?'approved':'rejected';p.verdict=isReal?'real':'fake';p.reason=reasonText||'';
+  // update submitter account if local
+  const sub=accounts[p.submitter];
+  if(sub){const t=norm(sub.data).myTests.find(x=>x.proofId===p.id);
+    if(t){t.status=isReal?'approved':'rejected';t.rejectReason=isReal?'':reasonText;
+      if(isReal&&!t.creditGranted){t.creditGranted=true;
+        // mutual-farming guard: reciprocal test within 24h halves credit
+        const recip=norm(sub.data).myApp&&pool.some(q=>q.submitter===session&&q.appId===(norm(sub.data).myApp||{}).id&&Date.now()-q.createdAt<DAY);
+        const amt=recip?5:10;
+        const today=new Date().toDateString();const used=(sub.data.creditLog||[]).filter(l=>l.day===today).reduce((s,l)=>s+l.amt,0);
+        const g=Math.max(0,Math.min(amt,20-used));sub.data.credit=(sub.data.credit||0)+g;
+        (sub.data.creditLog=sub.data.creditLog||[]).push({day:today,amt:g,why:'proof-approved',at:Date.now()});
+        const a=(sub.data.apps||[]).find(x=>x.id===p.appId);if(a)a.have=Math.min(a.need,a.have+1);
+      }
+      if(p.submitter===session)S=sub.data;
+    }
+    localStorage.setItem(AKEY,JSON.stringify(accounts));
+  }
+  savePool();
+}
+window.submitReview=id=>{
+  if(!requireLogin(T('loginBtn')))return;
+  const p=pool.find(x=>x.id===id);if(!p||p.status!=='pending')return;
+  if(p.submitter===session){toast('✗');return}
+  let reasonText='';
+  if(verdict==='fake'){
+    const r=document.getElementById('fakeReason').value;
+    if(!r){toast(T('fakeReason'));return}
+    reasonText=r==='r5'?(document.getElementById('fakeOther').value.trim()||T('r5')):T(r);
+    p.reasonCode=r;
+  }
+  p.reviewer=session;
+  S.reviewsDone.push(p.id);S.pairReviews[p.submitter]=(S.pairReviews[p.submitter]||0)+1;
+  applyVerdict(p,verdict==='real',reasonText);
+  const g=grantCredit(2,'peer-review');save();verdict='real';render();
+  toast((verdict==='real'?'✅ ':'🚫 ')+'+'+g+' '+T('credit'));
+};
+window.disputeProof=id=>{
+  const p=pool.find(x=>x.id===id);if(!p)return;
+  p.status='disputed';savePool();render();toast(T('dispute'));
+};
+window.adminResolve=(id,isReal)=>{
+  const p=pool.find(x=>x.id===id);if(!p)return;
+  applyVerdict(p,isReal,isReal?'':(T(p.reasonCode)||p.reason||''));
+  render();toast(isReal?'✅':'🚫');
+};
+/* ---------- join / proof submit ---------- */
+let joinId=null,shotData='',shotHash='';
 window.openJoin=id=>{
-  if(!requireLogin('幫測'))return;
-  joinId=id;shotData='';
-  const a=S.apps.find(x=>x.id===id);
-  document.getElementById('joinTitle').textContent='加入測試：'+a.name;
-  document.getElementById('joinSteps').innerHTML='步驟：① 加入 Google Group '+(a.group?'<a href="'+esc(a.group)+'" target="_blank" rel="noopener">開啟群組</a>':'（示範）')+' ② Opt-in 並安裝 '+(a.optin?'<a href="'+esc(a.optin)+'" target="_blank" rel="noopener">開啟封測頁</a>':'（示範）')+' ③ 打開 App 截圖上傳 ④ 保持安裝 14 天';
+  if(!requireLogin(T('loginBtn')))return;
+  joinId=id;shotData='';shotHash='';
+  const a=S.apps.find(x=>x.id===id);if(!a)return;
+  document.getElementById('joinTitle').textContent=esc(a.name);
+  document.getElementById('joinSteps').innerHTML=a.mode==='email'
+    ?'✉️ '+T('emailMode')+'<br>'+(lang==='en'?'Your email is shared in-app with the developer only.':'你的信箱只在 App 內給開發者，不公開。')
+    :'① Google Group '+(a.group?'<a href="'+esc(a.group)+'" target="_blank" rel="noopener">Group</a>':'（'+T('demo')+'）')+' ② Opt-in '+(a.optin?'<a href="'+esc(a.optin)+'" target="_blank" rel="noopener">Opt-in</a>':'（'+T('demo')+'）')+' ③ '+(lang==='en'?'Install, open, screenshot':'安裝、打開、截圖')+' ④ 14 '+(lang==='en'?'days':'天');
   document.getElementById('shotPrev').style.display='none';
   document.getElementById('joinNote').value='';
+  document.getElementById('shotFile').value='';
   document.getElementById('joinModal').className='modal on';
 };
 document.getElementById('shotFile').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;
-  const r=new FileReader();r.onload=()=>{shotData=r.result;const p=document.getElementById('shotPrev');p.src=shotData;p.style.display='block'};r.readAsDataURL(f);
+  const r=new FileReader();r.onload=async()=>{shotData=r.result;shotHash=await sha(shotData);const p=document.getElementById('shotPrev');p.src=shotData;p.style.display='block'};r.readAsDataURL(f);
 });
 document.getElementById('btnCancelJoin').onclick=()=>document.getElementById('joinModal').className='modal';
-document.getElementById('btnConfirmJoin').onclick=()=>{
+document.getElementById('btnConfirmJoin').onclick=async()=>{
   const a=S.apps.find(x=>x.id===joinId);if(!a)return;
   const note=document.getElementById('joinNote').value.trim();
-  if(!note){toast('請寫一句真實使用心得');return}
-  a.have=Math.min(a.need,a.have+1);
-  S.myTests.push({appId:a.id,name:a.name,start:Date.now(),note,shot:shotData&&shotData.length<400000?shotData:'',checkins:[]});
-  S.credit+=10;S.lastHelpDay=new Date().toDateString();
-  save();document.getElementById('joinModal').className='modal';render();
-  toast(exposed()&&S.myApp?'幫測成功 +10 信用，你的 App 已曝光！':'幫測成功 +10 信用');
-  switchTab('mine');
+  if(!note){toast(T('noteLabel'));return}
+  if(shotData&&!shotHash)shotHash=await sha(shotData);
+  const dup=shotHash&&pool.some(p=>p.shotHash===shotHash&&p.submitter!==session);
+  const proofId='proof-'+Date.now().toString(36);
+  pool.push({id:proofId,submitter:session,appId:a.id,appName:a.name,note,shot:shotData&&shotData.length<400000?shotData:'',shotHash,status:'pending',createdAt:Date.now(),dupFlag:!!dup,deviceId});
+  savePool();
+  const exist=S.myTests.find(t=>t.appId===a.id);
+  const rec={appId:a.id,name:a.name,start:Date.now(),lastActivity:Date.now(),note,shot:shotData&&shotData.length<400000?shotData:'',checkins:[],status:'pending',proofId,dropped:false};
+  if(exist)Object.assign(exist,rec);else S.myTests.push(rec);
+  save();document.getElementById('joinModal').className='modal';render();switchTab('mine');
+  toast(dup?T('dupShot'):T('pending'));
 };
 window.checkin=id=>{
-  if(!requireLogin('簽到'))return;
-  const t=S.myTests.find(x=>x.appId===id);const today=new Date().toDateString();
-  if(t.checkins.includes(today)){toast('今天已簽到');return}
-  t.checkins.push(today);S.credit+=2;save();render();toast('簽到成功 +2 信用');
+  if(!requireLogin(T('loginBtn')))return;
+  const t=S.myTests.find(x=>x.appId===id);if(!t)return;
+  const today=new Date().toDateString();
+  if(t.checkins.includes(today)){toast(T('checked'));return}
+  t.checkins.push(today);t.lastActivity=Date.now();
+  const g=grantCredit(2,'checkin');save();render();toast('✓ +'+g);
+};
+document.getElementById('btnNotify').onclick=async()=>{
+  if(!('Notification' in window)){toast('Notification API ✗');return}
+  const perm=await Notification.requestPermission();
+  if(perm==='granted'){new Notification(T('title'),{body:T('remindDesc')});render()}
+  else toast('Notification ✗');
+};
+/* ---------- my app ---------- */
+document.getElementById('fMode').onchange=e=>{
+  const email=e.target.value==='email';
+  document.getElementById('linkFields').style.display=email?'none':'block';
+  document.getElementById('emailModeDesc').style.display=email?'block':'none';
 };
 document.getElementById('btnRegister').onclick=()=>{
-  if(!requireLogin('登記 App'))return;
+  if(!requireLogin(T('loginBtn')))return;
   const name=document.getElementById('fName').value.trim();
-  if(!name){toast('請填 App 名稱');return}
-  S.myApp={id:'mine',mine:true,name,group:document.getElementById('fGroup').value.trim(),optin:document.getElementById('fOptin').value.trim(),need:+document.getElementById('fNeed').value,have:Math.min(30,Math.max(0,+document.getElementById('fHave').value||0)),credit:S.credit,desc:'Android 封閉測試'};
-  save();render();toast(exposed()?'登記完成，已曝光在大廳！':'登記完成，先幫測 1 個 App 才曝光');
+  if(!name){toast(T('fName'));return}
+  S.myApp={id:'mine-'+session,mine:true,name,mode:document.getElementById('fMode').value,group:document.getElementById('fGroup').value.trim(),optin:document.getElementById('fOptin').value.trim(),need:+document.getElementById('fNeed').value,have:Math.min(30,Math.max(0,+document.getElementById('fHave').value||0)),credit:S.credit,owner:session,desc:'Android closed test'};
+  save();render();toast(exposed()?T('exposed'):T('unexposed'));
 };
-window.simulateJoin=()=>{
-  if(!requireLogin('操作'))return;if(S.myApp.have<S.myApp.need){S.myApp.have++;save();render();toast('有人加入了！'+S.myApp.have+'/'+S.myApp.need)}};
-window.removeMyApp=()=>{
-  if(!requireLogin('操作'))return;S.myApp=null;save();render()};
+window.simulateJoin=()=>{if(S.myApp&&S.myApp.have<S.myApp.need){S.myApp.have++;save();render()}};
+window.removeMyApp=()=>{S.myApp=null;save();render()};
+/* ---------- paid boost (manual) ---------- */
+function boostText(){
+  const plan=document.getElementById('bPlan').selectedOptions[0].textContent;
+  return `[${T('boostTitle')}] ${plan}\n${T('boostName')}: ${document.getElementById('bName').value}\nEmail: ${document.getElementById('bEmail').value}\n${T('boostNote')}: ${document.getElementById('bNote').value}`;
+}
+document.getElementById('btnBoost').onclick=()=>{
+  if(!document.getElementById('bEmail').value.trim()){toast('Email?');return}
+  document.getElementById('boostMsg').textContent=lang==='en'?'Opening your email app — we confirm payment details by reply. Nothing is charged now.':'開啟信箱寄送，我們回信確認匯款方式；現在不會扣款。';
+  location.href='mailto:daizuo@muse.ai?subject='+encodeURIComponent(T('boostTitle'))+'&body='+encodeURIComponent(boostText());
+};
+document.getElementById('btnBoostCopy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(boostText());toast('✓')}catch(e){document.getElementById('boostMsg').textContent=boostText()}
+};
+/* ---------- tabs / init ---------- */
 function switchTab(name){
   document.querySelectorAll('.tab').forEach(t=>t.className='tab'+(t.id==='tab-'+name?' on':''));
   document.querySelectorAll('nav button').forEach(b=>b.className=b.dataset.tab===name?'on':'');
   window.scrollTo(0,0);
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
-render();
+savePool();
+applyLang();
 if(!session){setLoginMode('login');showLogin()}
+initCloud();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
