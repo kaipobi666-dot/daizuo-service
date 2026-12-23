@@ -1,0 +1,64 @@
+rules_version = '2';
+// 封測互助平台 Firestore 安全規則（獨立專案 kaibo-tester）
+// 集合：users/{uid}、apps/{uid}、tests/{uid_appId}、proofs/{proofId}、reports/{appId_email}
+// 管理員：kai.pobi666@gmail.com（平台審核核准/退回、爭議複審、恢復下架）
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function email() { return request.auth.token.email; }
+    function isAdmin() { return signedIn() && email() == 'kai.pobi666@gmail.com'; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+
+    // 使用者資料：本人可寫，本人/管理員可讀
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if isOwner(uid);
+    }
+    // App 登記：所有人可讀大廳；本人建立（只能待審核，不能自核准）/更新（不能改審核狀態）；
+    // 管理員可更新審核狀態（核准/退回/恢復下架）
+    match /apps/{uid} {
+      allow read: if true;
+      allow create: if isOwner(uid)
+        && request.resource.data.owner == email()
+        && request.resource.data.reviewStatus == 'pending';
+      allow update: if isAdmin()
+        || (isOwner(uid)
+            && request.resource.data.owner == resource.data.owner
+            && (!('reviewStatus' in request.resource.data)
+                || request.resource.data.reviewStatus == resource.data.reviewStatus));
+      allow delete: if isOwner(uid) || isAdmin();
+    }
+    // 幫測紀錄：本人可寫，登入者可讀
+    match /tests/{testId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.resource.data.tester == email();
+      allow delete: if signedIn() && resource.data.tester == email();
+    }
+    // 截圖證明：提交者建立；只有該 app 開發者（owner）可親審；
+    // 提交者只能改為 disputed 提出爭議；管理員可複審。提交者不可竄改。
+    match /proofs/{proofId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.submitter == email()
+        && request.resource.data.status == 'pending';
+      allow update: if signedIn()
+        && request.resource.data.submitter == resource.data.submitter
+        && (
+          isAdmin()
+          || (resource.data.owner == email()
+              && request.resource.data.status in ['approved', 'rejected', 'pending'])
+          || (resource.data.submitter == email()
+              && request.resource.data.status == 'disputed')
+        );
+      allow delete: if isAdmin();
+    }
+    // 檢舉：登入者建立自己的檢舉；管理員可刪（恢復上架清檢舉）
+    match /reports/{reportId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.resource.data.by == email();
+      allow delete: if isAdmin() || (signedIn() && resource.data.by == email());
+    }
+  }
+}

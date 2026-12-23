@@ -92,10 +92,10 @@ nav button b{display:block;font-size:20px;line-height:1.15}nav button.on{color:v
 </section>
 <section class="tab" id="tab-myapp">
 <div id="myAppBox"></div>
-<div class="card"><h3 data-i18n="adminTitle">🛡️ 管理員複審（爭議處理）</h3>
+<div class="card" id="adminDisputeCard" style="display:none"><h3 data-i18n="adminTitle">🛡️ 管理員複審（爭議處理）</h3>
 <p class="sub" data-i18n="adminDesc">開發者親審有爭議時由管理員複審。</p>
 <div id="disputeBox"></div></div>
-<div class="card"><h3 data-i18n="platformReview">🛡️ 平台審核（管理員）</h3>
+<div class="card" id="adminPlatformCard" style="display:none"><h3 data-i18n="platformReview">🛡️ 平台審核（管理員）</h3>
 <p class="sub" data-i18n="platformReviewDesc">點開連結確認可達才核准曝光。</p>
 <div id="platformReviewBox"></div></div>
 <div class="card">
@@ -178,8 +178,9 @@ nav button b{display:block;font-size:20px;line-height:1.15}nav button.on{color:v
 <p></p><button class="full ghost" id="btnCancelReport">取消</button>
 </div></div>
 <div class="toast" id="toast"></div>
-<script src="firebase-config.js"></script>
+<script src="firebase-config.js?v=6"></script>
 <script>
+const ADMIN_EMAILS=['kai.pobi666@gmail.com'];
 const DAY=864e5, AKEY='tester-accounts-v2', SKEY='tester-session-v1', LKEY='tester-last-email', PKEY='tester-proof-pool-v1', RKEY='tester-reports-v1', DKEY='tester-device-id', LANGKEY='tester-lang';
 /* ---------- i18n ---------- */
 const I={
@@ -324,8 +325,10 @@ pool=pool.map(normProof);
 function platformApprovedCount(appId){const seen=new Set();for(const p of pool){if(p.appId===appId&&p.stage==='day0'&&p.status==='approved'&&p.countApplied)seen.add(p.submitter)}return seen.size}
 function loadData(){if(session&&session!=='guest'&&accounts[session])return norm(accounts[session].data);return freshData()}
 let S=loadData();
-function save(){if(session&&session!=='guest'&&accounts[session]){accounts[session].data=S;localStorage.setItem(AKEY,JSON.stringify(accounts));cloudSync()}}
+function persistLocal(){if(session&&session!=='guest'&&accounts[session]){accounts[session].data=S;localStorage.setItem(AKEY,JSON.stringify(accounts))}}
+function save(){persistLocal();scheduleCloudSync()}
 function isGuest(){return !session||session==='guest'}
+function isAdmin(){return ADMIN_EMAILS.includes((session||'').toLowerCase())}
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.className='toast on';setTimeout(()=>t.className='toast',2800)}
 async function sha(txt){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(let i=0;i<txt.length;i++)h=((h<<5)+h+txt.charCodeAt(i))>>>0;return'djb2'+h.toString(16)}}
@@ -339,7 +342,17 @@ function grantCredit(amt,why){
   return grant;
 }
 /* ---------- cloud (Firebase) ---------- */
-let cloudReady=false,cloudUser=null,fb=null;
+let cloudReady=false,cloudUser=null,fb=null,remoteApps=[],cloudSyncTimer=null,cloudSyncing=false,cloudPending=false;
+function sanitize(v){
+  if(Array.isArray(v))return v.map(sanitize);
+  if(v&&typeof v==='object'){const o={};for(const k of Object.keys(v)){if(v[k]===undefined||typeof v[k]==='function')continue;o[k]=sanitize(v[k])}return o}
+  return v;
+}
+function cloudErrZh(e){
+  const c=(e&&e.code)||'';
+  const m={'permission-denied':'雲端權限被拒（安全規則未發布或帳號權限不足）','unavailable':'雲端暫時連不上，請檢查網路後再試','unauthenticated':'尚未完成雲端登入，請重新 Google 登入','not-found':'雲端資料不存在','invalid-argument':'雲端資料格式不正確','resource-exhausted':'雲端免費額度已用完，請稍後再試','deadline-exceeded':'雲端同步逾時，請再試一次'};
+  return (m[c]||'雲端同步失敗')+(c?'（'+c+'）':'');
+}
 async function initCloud(){
   const cfg=window.TESTER_FIREBASE_CONFIG;
   if(!cfg||!cfg.apiKey){cloudReady=false;updateCloudLabel();return}
@@ -351,30 +364,91 @@ async function initCloud(){
     fb={auth:authMod.getAuth(app),db:fsMod.getFirestore(app),authMod,fsMod};
     cloudReady=true;
     authMod.getRedirectResult(fb.auth).catch(e=>{const el=document.getElementById('loginErr');if(el)el.textContent=authErrZh(e)});
-    authMod.onAuthStateChanged(fb.auth,u=>{cloudUser=u;updateCloudLabel();
-      if(u&&session!==u.email){if(!accounts[u.email])accounts[u.email]={hash:'google',data:freshData(),createdAt:Date.now(),deviceId};enterSession(u.email)}});
-    fsMod.onSnapshot(fsMod.collection(fb.db,'proofs'),snap=>{snap.forEach(d=>{const rp=normProof({id:d.id,...d.data()});const i=pool.findIndex(x=>x.id===rp.id);if(i>=0)pool[i]={...pool[i],...rp};else pool.push(rp)});savePool();render()},()=>{});
-    // live apps sync
+    authMod.onAuthStateChanged(fb.auth,u=>{
+      cloudUser=u;updateCloudLabel();
+      if(u&&u.email){
+        if(!accounts[u.email])accounts[u.email]={hash:'google',data:freshData(),createdAt:Date.now(),deviceId};
+        if(session!==u.email)enterSession(u.email);else{S=loadData();render()}
+        // 本機資料登入後自動上傳（修：舊版登入後從不補同步，登記只留在本機）
+        cloudSync({notify:!!(S.myApp||S.myTests.length)});
+      }
+    });
+    fsMod.onSnapshot(fsMod.collection(fb.db,'proofs'),snap=>{
+      snap.forEach(d=>{const rp=normProof({id:d.id,...d.data()});const i=pool.findIndex(x=>x.id===rp.id);
+        if(i>=0){const keepShot=pool[i].shot;pool[i]={...pool[i],...rp};if(!pool[i].shot&&keepShot)pool[i].shot=keepShot}
+        else pool.push(rp)});
+      savePool();render();
+    },e=>console.warn('proofs sync',e&&e.code));
     fsMod.onSnapshot(fsMod.collection(fb.db,'apps'),snap=>{
-      const remote=[];snap.forEach(d=>remote.push({id:d.id,...d.data()}));
-      if(remote.length){S.apps=remote;render()}
-    },()=>{});
-  }catch(e){cloudReady=false}
+      remoteApps=[];snap.forEach(d=>{const a={...d.data()};a._docId=d.id;a.id=a.id||d.id;a.mine=(a.owner===session);remoteApps.push(a)});
+      // 大廳 = 示範資料 + 雲端真登記（修：舊版遠端非空就整批覆蓋示範）
+      const seen=new Set();const merged=[];
+      for(const a of [...JSON.parse(JSON.stringify(seed)),...remoteApps]){if(!seen.has(a.id)){seen.add(a.id);merged.push(a)}}
+      S.apps=merged;
+      const mineRemote=remoteApps.find(a=>a.owner===session);
+      if(mineRemote&&(!S.myApp||(mineRemote.updatedAt||0)>(S.myApp.updatedAt||0))){
+        S.myApp={...mineRemote,mine:true};persistLocal();
+      }
+      render();
+    },e=>console.warn('apps sync',e&&e.code));
+    fsMod.onSnapshot(fsMod.collection(fb.db,'reports'),snap=>{
+      snap.forEach(d=>{const r=d.data();if(!r.appId||!r.by)return;
+        reports[r.appId]=reports[r.appId]||[];
+        if(!reports[r.appId].some(x=>x.by===r.by))reports[r.appId].push({by:r.by,reason:r.reason,at:r.at})});
+      saveReports();render();
+    },e=>console.warn('reports sync',e&&e.code));
+  }catch(e){cloudReady=false;console.warn('cloud init',e)}
   updateCloudLabel();applyLang();
 }
 function updateCloudLabel(){
   document.getElementById('mCloud').textContent=cloudReady?'☁️':'💾';
   document.getElementById('cloudLabel').textContent=cloudReady?T('cloud'):T('local');
 }
-async function cloudSync(){
-  if(!cloudReady||!cloudUser||isGuest())return;
+function scheduleCloudSync(){
+  if(isGuest())return;
+  cloudPending=true;
+  clearTimeout(cloudSyncTimer);
+  cloudSyncTimer=setTimeout(()=>cloudSync(),700);
+}
+async function cloudWrite(col,id,data){
+  const{doc,setDoc}=fb.fsMod;
+  await setDoc(doc(fb.db,col,String(id)),sanitize(data),{merge:true});
+}
+async function cloudSync(opts){
+  opts=opts||{};
+  if(isGuest())return{ok:false,reason:'guest'};
+  if(!cloudReady||!cloudUser){
+    cloudPending=true;
+    if(opts.notify)toast('⚠️ 已存本機，尚未完成雲端登入；Google 登入後會自動上傳');
+    return{ok:false,reason:'no-cloud-user'};
+  }
+  if(cloudSyncing){for(let i=0;i<50&&cloudSyncing;i++)await new Promise(r=>setTimeout(r,100));if(cloudSyncing){cloudPending=true;return{ok:false,reason:'busy'}}}
+  cloudSyncing=true;cloudPending=false;
+  const errors=[];
+  const tryWrite=async(col,id,data)=>{try{await cloudWrite(col,id,data)}catch(e){errors.push(col+':'+cloudErrZh(e))}};
   try{
-    const{doc,setDoc}=fb.fsMod;
-    await setDoc(doc(fb.db,'users',cloudUser.uid),{email:session,credit:S.credit,deviceId,updatedAt:Date.now()},{merge:true});
-    if(S.myApp)await setDoc(doc(fb.db,'apps',cloudUser.uid),{...S.myApp,owner:session,updatedAt:Date.now()},{merge:true});
-    for(const t of S.myTests)await setDoc(doc(fb.db,'tests',cloudUser.uid+'_'+t.appId),{...t,tester:session,shot:'',finalShot:''},{merge:true});
-    for(const pr of pool){if(pr.submitter===session||pr.owner===session||pr.reviewer===session)await setDoc(doc(fb.db,'proofs',pr.id),{...pr,shot:''},{merge:true})}
-  }catch(e){}
+    await tryWrite('users',cloudUser.uid,{email:session,credit:S.credit,trust:S.trust,deviceId,updatedAt:Date.now()});
+    if(S.myApp){
+      const payload={...S.myApp,owner:session,ownerUid:cloudUser.uid,updatedAt:Date.now()};
+      delete payload._docId;
+      if(S.myApp.cloudSynced&&!isAdmin())delete payload.reviewStatus; // 審核狀態由管理員改，避免覆蓋核准結果
+      await tryWrite('apps',cloudUser.uid,payload);
+      if(!errors.length)S.myApp.cloudSynced=true;
+    }
+    for(const t of S.myTests)await tryWrite('tests',cloudUser.uid+'_'+t.appId,{...t,tester:session,shot:'',finalShot:''});
+    for(const pr of pool){
+      if(pr.submitter===session&&!pr.demo)
+        await tryWrite('proofs',pr.id,{...pr,shot:(pr.shot&&pr.shot.length<700000)?pr.shot:''});
+    }
+    for(const appId of Object.keys(reports))
+      for(const r of reports[appId])
+        if(r.by===session)await tryWrite('reports',appId+'_'+session.replace(/[^a-zA-Z0-9]/g,'_'),{appId,by:r.by,reason:r.reason,at:r.at});
+  }finally{cloudSyncing=false}
+  persistLocal();
+  if(errors.length){toast('❌ '+errors[0]);return{ok:false,errors}}
+  if(opts.notify)toast('☁️ 已同步到雲端');
+  if(cloudPending)scheduleCloudSync();
+  return{ok:true};
 }
 function authErrZh(e){
   const c=(e&&e.code)||'';
@@ -421,7 +495,7 @@ function showLogin(){document.getElementById('loginEmail').value=localStorage.ge
 function hideLogin(){document.getElementById('loginPage').className=''}
 function requireLogin(action){if(!isGuest())return true;toast(action);setLoginMode('login');showLogin();return false}
 function deviceAccounts(){return Object.keys(accounts).filter(e=>accounts[e].deviceId===deviceId)}
-function enterSession(email){session=email;localStorage.setItem(SKEY,email);if(email!=='guest')localStorage.setItem(LKEY,email);S=loadData();hideLogin();render();switchTab('hall')}
+function enterSession(email){session=email;localStorage.setItem(SKEY,email);if(email!=='guest')localStorage.setItem(LKEY,email);S=loadData();hideLogin();render();switchTab('hall');if(email!=='guest')scheduleCloudSync()}
 document.getElementById('segLogin').onclick=()=>setLoginMode('login');
 document.getElementById('segRegister').onclick=()=>setLoginMode('register');
 document.getElementById('btnGuest').onclick=()=>enterSession('guest');
@@ -499,6 +573,10 @@ function checkDropouts(){
 }
 function render(){
   checkDropouts();
+  const adm=isAdmin();
+  const dc=document.getElementById('adminDisputeCard'),pc=document.getElementById('adminPlatformCard');
+  if(dc)dc.style.display=adm?'':'none';
+  if(pc)pc.style.display=adm?'':'none';
   document.getElementById('acctLabel').textContent=isGuest()?T('guestMode'):'👤 '+session;
   document.getElementById('btnAcct').textContent=isGuest()?T('loginBtn'):T('logout');
   document.getElementById('mCredit').textContent=S.credit;
@@ -602,6 +680,7 @@ function platformQueue(){
   if(S.myApp)push(S.myApp,session);
   for(const email of Object.keys(accounts)){const d=norm(accounts[email].data);push(d.myApp,email)}
   for(const a of S.apps)if(reportCount(a.id)>=3)push(a,a.owner);
+  for(const a of remoteApps)push(a,a.owner);
   return out;
 }
 function renderPlatformReview(){
@@ -620,18 +699,30 @@ function renderPlatformReview(){
 function findListing(id){
   if(S.myApp&&S.myApp.id===id)return S.myApp;
   for(const email of Object.keys(accounts)){const d=norm(accounts[email].data);if(d.myApp&&d.myApp.id===id)return d.myApp}
-  return S.apps.find(a=>a.id===id)||null;
+  return remoteApps.find(a=>a.id===id)||S.apps.find(a=>a.id===id)||null;
 }
-window.platformApprove=id=>{
+window.platformApprove=async id=>{
+  if(!isAdmin()){toast('✗ 只有管理員可以審核');return}
   const a=findListing(id);if(!a)return;
   if(!validOptin(a.optin)||!validGroup(a.group)){toast(!validOptin(a.optin)?T('badOptin'):T('badGroup'));return}
   a.reviewStatus='approved';a.reviewedAt=Date.now();delete reports[id];saveReports();
-  localStorage.setItem(AKEY,JSON.stringify(accounts));save();render();toast('✓ '+T('reviewApproved'));
+  if(S.myApp&&S.myApp.id===id)S.myApp.reviewStatus='approved';
+  localStorage.setItem(AKEY,JSON.stringify(accounts));persistLocal();render();
+  if(cloudReady&&cloudUser){
+    try{await cloudWrite('apps',a._docId||a.ownerUid||cloudUser.uid,{...a,reviewStatus:'approved',reviewedAt:a.reviewedAt});toast('✓ '+T('reviewApproved')+'（已同步雲端）')}
+    catch(e){toast('❌ 核准未同步雲端：'+cloudErrZh(e))}
+  }else toast('✓ '+T('reviewApproved'));
 };
-window.platformReject=id=>{
+window.platformReject=async id=>{
+  if(!isAdmin()){toast('✗ 只有管理員可以審核');return}
   const a=findListing(id);if(!a)return;
   a.reviewStatus='rejected';a.reviewedAt=Date.now();
-  localStorage.setItem(AKEY,JSON.stringify(accounts));save();render();toast('🚫 '+T('reviewRejected'));
+  if(S.myApp&&S.myApp.id===id)S.myApp.reviewStatus='rejected';
+  localStorage.setItem(AKEY,JSON.stringify(accounts));persistLocal();render();
+  if(cloudReady&&cloudUser){
+    try{await cloudWrite('apps',a._docId||a.ownerUid||cloudUser.uid,{...a,reviewStatus:'rejected',reviewedAt:a.reviewedAt});toast('🚫 '+T('reviewRejected')+'（已同步雲端）')}
+    catch(e){toast('❌ 退回未同步雲端：'+cloudErrZh(e))}
+  }else toast('🚫 '+T('reviewRejected'));
 };
 let reportId=null;
 window.openReport=id=>{
@@ -649,7 +740,7 @@ document.getElementById('btnConfirmReport').onclick=()=>{
   saveReports();
   const a=findListing(reportId);
   if(reportCount(reportId)>=3&&a){a.reviewStatus='delisted';localStorage.setItem(AKEY,JSON.stringify(accounts))}
-  document.getElementById('reportModal').className='modal';save();render();
+  document.getElementById('reportModal').className='modal';save();cloudSync({notify:true});render();
   toast(reportCount(reportId)>=3?'🚫 '+T('delisted'):'✓ '+T('report')+' '+reportCount(reportId)+'/3');
 };
 function ownerAppOf(p){
@@ -704,6 +795,7 @@ window.devReview=(id,isReal)=>{
   p.devStatus=isReal?'approved':'rejected';p.devReason=reasonText;p.devReviewer=session;p.devReviewedAt=Date.now();
   delete p.adminVerdict;
   const r=reconcileProof(p);save();render();
+  if(cloudReady&&cloudUser&&!p.demo)cloudWrite('proofs',p.id,{...p,shot:(p.shot&&p.shot.length<700000)?p.shot:''}).then(()=>toast('☁️ 親審結果已同步雲端')).catch(e=>toast('❌ 親審未同步雲端：'+cloudErrZh(e)));
   if(r.delta>0)toast('🎉 人數新增 +'+r.delta+'（'+esc(p.submitter)+'）');
   else toast(isReal?'✅ '+T('real'):'🚫 '+T('fake'));
 };
@@ -718,11 +810,14 @@ window.saveConsoleCount=()=>{
 window.disputeProof=id=>{
   const p=pool.find(x=>x.id===id);if(!p)return;
   p.status='disputed';savePool();render();toast(T('dispute'));
+  if(cloudReady&&cloudUser&&!p.demo)cloudWrite('proofs',p.id,{status:'disputed',submitter:p.submitter}).catch(e=>toast('❌ 爭議未同步雲端：'+cloudErrZh(e)));
 };
 window.adminResolve=(id,isReal)=>{
+  if(!isAdmin()){toast('✗ 只有管理員可以複審');return}
   const p=pool.find(x=>x.id===id);if(!p)return;
   p.adminVerdict=isReal?'approved':'rejected';
   const r=reconcileProof(p);save();render();
+  if(cloudReady&&cloudUser&&!p.demo)cloudWrite('proofs',p.id,{...p,shot:(p.shot&&p.shot.length<700000)?p.shot:''}).catch(e=>toast('❌ 複審未同步雲端：'+cloudErrZh(e)));
   toast(r.delta>0?'🎉 人數新增 +'+r.delta:(isReal?'✅':'🚫'));
 };
 /* ---------- join / proof submit ---------- */
@@ -767,7 +862,7 @@ document.getElementById('btnConfirmJoin').onclick=async()=>{
     pool.push(normProof({id:proofId,submitter:session,owner:(a&&a.owner)||t.owner||'',appId:joinId,appName:t.name,stage:'day14',note,shot:shotData.length<400000?shotData:'',shotHash,devStatus:'pending',status:'pending',createdAt:Date.now(),dupFlag:!!dup,deviceId}));
     t.day14ProofId=proofId;t.day14Status='pending';t.finalFeedback=note;t.finalShot=shotData.length<400000?shotData:'';
     if(a&&a.demo){const pr=pool.find(x=>x.id===proofId);pr.devStatus='approved';pr.devReviewer='demo-auto';reconcileProof(pr)}
-    savePool();save();document.getElementById('joinModal').className='modal';render();switchTab('mine');
+    savePool();save();cloudSync({notify:true});document.getElementById('joinModal').className='modal';render();switchTab('mine');
     toast(dup?T('dupShot'):T('finalPending'));return;
   }
   const a=findApp(joinId);if(!a)return;
@@ -777,7 +872,7 @@ document.getElementById('btnConfirmJoin').onclick=async()=>{
   const rec={appId:a.id,owner:a.owner||'',name:a.name,start:Date.now(),lastActivity:Date.now(),note,shot:shotData.length<400000?shotData:'',checkins:[],status:'pending',day0Status:'pending',day14Status:'missing',devStatus:'pending',proofId,day0ProofId:proofId,dropped:false};
   if(exist)Object.assign(exist,rec);else S.myTests.push(rec);
   if(a.demo){const pr=pool.find(x=>x.id===proofId);pr.devStatus='approved';pr.devReviewer='demo-auto';a.have=Math.min(seatsOf(a),a.have+1);reconcileProof(pr)}
-  save();document.getElementById('joinModal').className='modal';render();switchTab('mine');
+  save();cloudSync({notify:true});document.getElementById('joinModal').className='modal';render();switchTab('mine');
   toast(dup?T('dupShot'):a.demo?'✅ '+T('approved'):T('waitingDev'));
 };
 window.checkin=id=>{
@@ -795,7 +890,7 @@ document.getElementById('btnNotify').onclick=async()=>{
   else toast('Notification ✗');
 };
 /* ---------- my app ---------- */
-document.getElementById('btnRegister').onclick=()=>{
+document.getElementById('btnRegister').onclick=async()=>{
   if(!requireLogin(T('loginBtn')))return;
   const name=document.getElementById('fName').value.trim();
   if(!name){toast(T('fName'));return}
@@ -803,7 +898,11 @@ document.getElementById('btnRegister').onclick=()=>{
   if(!validGroup(group)){toast(T('badGroup'));return}
   if(!validOptin(optin)){toast(T('badOptin'));return}
   S.myApp={id:'mine-'+session,mine:true,name,mode:'link',reviewStatus:'pending',group,optin,need:+document.getElementById('fNeed').value,have:Math.min(30,Math.max(0,+document.getElementById('fHave').value||0)),baseHave:Math.min(30,Math.max(0,+document.getElementById('fHave').value||0)),consoleHave:Math.min(30,Math.max(0,+document.getElementById('fHave').value||0)),consoleUpdatedAt:Date.now(),credit:S.credit,trust:S.trust==null?100:S.trust,owner:session,desc:'Android closed test'};
-  save();render();toast(T('reviewPending'));
+  S.myApp.updatedAt=Date.now();
+  persistLocal();render();toast(T('reviewPending'));
+  const r=await cloudSync({notify:true});
+  if(r.ok)toast('☁️ 登記已送出雲端，等待平台審核');
+  else if(r.reason==='no-cloud-user')toast('⚠️ 登記已存本機，請完成 Google 登入後自動上傳');
 };
 window.simulateJoin=()=>{if(S.myApp&&S.myApp.have<seatsOf(S.myApp)){S.myApp.have++;S.myApp.consoleHave=(S.myApp.consoleHave==null?S.myApp.have:S.myApp.consoleHave+1);save();render();toast('🎉 人數新增 +1')}};
 window.removeMyApp=()=>{S.myApp=null;save();render()};
@@ -831,6 +930,7 @@ savePool();
 applyLang();
 if(!session){setLoginMode('login');showLogin()}
 initCloud();
+window.addEventListener('online',()=>cloudSync());
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
