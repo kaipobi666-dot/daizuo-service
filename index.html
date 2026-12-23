@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
-<title>代做服務 — 履歷・簡報・文案・Excel</title>
+<title>代做服務 — 履歷・簡報・文案・Excel・App 上架陪跑</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
@@ -223,6 +223,15 @@ footer{padding:28px 0 36px;border-top:1px solid var(--line);color:var(--muted);f
  body{padding-bottom:92px}
 }
 @media(prefers-reduced-motion:reduce){.hero::before,.mock-resume,.mock-ppt,.mock-excel,.marquee-track{animation:none}.hero-badges,.hero h1,.hero p.lead,.hero-ctas{animation:none}.reveal{opacity:1;transform:none;transition:none}}
+
+/* App 上架陪跑 2026-12-23 */
+.launch-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--accent);background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);padding:5px 11px;border-radius:999px;margin-bottom:12px}
+.card.featured{border:2px solid var(--accent);box-shadow:var(--shadow)}
+.card .plan-tag{align-self:flex-start;font-size:12px;font-weight:900;color:var(--amber);background:var(--amber-soft);border-radius:999px;padding:4px 10px}
+.launch-case{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px}
+.launch-case h3{margin:0 0 8px;font-size:17px}
+.launch-case p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.75}
+.launch-case p+p{margin-top:8px}
 </style>
 </head>
 <body>
@@ -231,6 +240,7 @@ footer{padding:28px 0 36px;border-top:1px solid var(--line);color:var(--muted);f
 <a class="brand" href="#top"><span class="brand-mark">代</span> 代做服務</a>
 <nav class="nav-links">
 <a href="#services">服務項目</a>
+<a href="#app-launch">App 上架陪跑</a>
 <a href="#calc">快速估價</a>
 <a href="#examples">成品範例</a>
 <a href="#faq">常見問題</a>
@@ -303,6 +313,64 @@ footer{padding:28px 0 36px;border-top:1px solid var(--line);color:var(--muted);f
 </div>
 <div class="grid" id="serviceGrid"></div>
 <div class="notice" style="margin-top:18px"><b>不接的類型：</b> 代寫學校作業、考試作答、學位論文、造假證明文件。這類我會直接婉拒，其他工作文件、求職、商業用途都歡迎詢問。</div>
+</div>
+</section>
+
+
+<!-- APP LAUNCH COACHING -->
+<section id="app-launch">
+<div class="wrap">
+<div class="sec-head">
+<span class="launch-badge">NEW · 給做 App 的人</span>
+<h2>App 上架陪跑</h2>
+<p>封測湊不滿 12 人、審核被拒看不懂英文信？這是賣給做 App 的人的中文陪跑服務，專門給英文站用不慣的台灣開發者。陪你把流程跑完、把問題找對，不用自己半夜爬英文文件。</p>
+</div>
+<div class="grid">
+<article class="card">
+<span class="plan-tag">Google Play 封閉測試</span>
+<h3>封測陪跑</h3>
+<p>新開發者帳號要先過封閉測試才能申請正式上架。湊人、留人、證明，我陪你一起跑。</p>
+<ul>
+<li>封閉測試湊測試者協助（正規招募管道）</li>
+<li>互測媒合：幫你找願意交換測試的開發者</li>
+<li>14 天代管提醒：追蹤有沒有真的裝著</li>
+<li>截圖證明追蹤與進度回報</li>
+</ul>
+<div class="card-foot"><div class="price">NT$ 1,500 <small>/ 一個 App</small></div><div class="turn">陪跑<br>14 天起</div></div>
+<button class="btn btn-primary btn-sm launch-pick" data-id="launch-beta" style="width:100%">我要封測陪跑 →</button>
+</article>
+<article class="card">
+<span class="plan-tag">App Store / Google Play</span>
+<h3>審核被拒救援</h3>
+<p>被拒不可怕，可怕的是改錯地方。先看懂拒絕信到底在講什麼，再動手改。</p>
+<ul>
+<li>看拒絕信找真因（是圖片、文案還是功能）</li>
+<li>商店截圖 / 文案修改方向建議</li>
+<li>申訴與回覆代寫（中英對照給你看）</li>
+<li>重送前檢查清單，避免同一個坑跌兩次</li>
+</ul>
+<div class="card-foot"><div class="price">NT$ 2,000 <small>/ 一次被拒</small></div><div class="turn">先看信<br>再報價確認</div></div>
+<button class="btn btn-primary btn-sm launch-pick" data-id="launch-appeal" style="width:100%">我要審核被拒救援 →</button>
+</article>
+<article class="card featured">
+<span class="plan-tag">最完整 · 從封測到上架</span>
+<h3>全套上架陪跑</h3>
+<p>從封閉測試、商店頁到審核跟進，一條龍陪你跑到正式上架那天。</p>
+<ul>
+<li>封測陪跑全部內容（湊人＋14 天代管）</li>
+<li>商店頁優化：截圖順序、標題、說明文案</li>
+<li>審核跟進：被拒就救援，過了陪你確認上架</li>
+<li>全程中文溝通，進度主動回報</li>
+</ul>
+<div class="card-foot"><div class="price">NT$ 4,900 <small>/ 一個 App</small></div><div class="turn">陪跑到<br>正式上架</div></div>
+<button class="btn btn-primary btn-sm launch-pick" data-id="launch-full" style="width:100%">我要全套上架陪跑 →</button>
+</article>
+</div>
+<div class="launch-case">
+<h3>為什麼找我？因為我自己正在跑</h3>
+<p>自家遊戲《啵啵舒壓館-擠粉刺痘痘》iOS 審核曾被拒，查明是商店圖片問題後，改圖、改文案、寫申訴回覆重新送審；Android 封閉測試互助也正在進行中，湊人、互測、留存的坑我都親自踩過。這裡賣的是陪跑和經驗，不是保證。</p>
+<p><b>先說清楚：</b>不保證湊滿人數、不保證過審，最終決定權在 Google / Apple。我不買假測試者、不刷評價、不做違反商店政策的事；你的帳號密碼也不要給我，需要協作時用官方邀請權限就好。陪跑範圍和價格確認後才開始，先免費聊聊你的狀況。</p>
+</div>
 </div>
 </section>
 
@@ -502,6 +570,8 @@ Email 到 daizuo@muse.ai，或 IG 私訊 @bot_ai_no.1，寫上項目和交期即
 <details><summary>真的趕，明天早上就要，能做嗎？</summary><div class="ans">選估價器的「特急」看價格，履歷和文案這類短件通常可以 12 小時內；簡報和報告要看頁數。先填詢問單註明死線，我回你能不能接，接不了會直接說，不會硬接誤事。</div></details>
 <details><summary>可以長期配合嗎？例如每週固定文案</summary><div class="ans">可以。長期配合（每月 4 件以上）有包月價，大約單件價的 8 折，適合店家社群文案、固定報表整理。詢問時註明「想談包月」就好。</div></details>
 <details><summary>學生作業、論文可以代寫嗎？</summary><div class="ans">不行，這類我一律婉拒。可以幫的是履歷、自傳、讀書計畫的潤稿和排版 — 內容是你的，我幫你表達得更好。</div></details>
+<details><summary>App 上架陪跑保證過審嗎？</summary><div class="ans">不保證。最終決定權在 Google / Apple，任何保證過審的說法都不要信。我做的是陪跑：幫你湊封測測試者、追蹤 14 天、看懂拒絕信、改對地方、寫申訴回覆。先免費聊聊你的狀況，確認範圍和價格才開始；帳號密碼不要給我，用官方邀請權限協作就好。</div></details>
+
 </div>
 <div style="text-align:center;margin-top:36px">
 <h3 style="font-family:'Noto Serif TC',serif;font-size:24px;margin:0 0 8px">先拿到一個報價，再決定也不遲。</h3>
@@ -536,6 +606,11 @@ var SERVICES=[
 {id:'music',name:'音樂製作',price:500,unit:'首',qtyLabel:'1 首',minLabel:'1 首',maxLabel:'10 首',baseQty:1,perUnit:400,desc:'用 AI 幫你做配樂：30 秒原創音樂，影片、店面、簡報都適用',turn:'24 小時起',includes:['30 秒原創配樂','依氛圍與用途客製','MP3 / WAV 交付'],icon:'M9 18V6l10-2v11 M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M19 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0'},
 {id:'voice',name:'旁白配音',price:300,unit:'分鐘',qtyLabel:'1 分鐘',minLabel:'1 分鐘',maxLabel:'10 分鐘',baseQty:1,perUnit:250,desc:'用 AI 幫你做旁白：中文配音，語速與語氣可指定',turn:'24 小時起',includes:['中文旁白配音','語速與語氣可調整','MP3 / WAV 交付'],icon:'M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3 M6 11a6 6 0 0 0 12 0 M12 17v4'}
 ];
+var APP_SERVICES=[
+{id:'launch-beta',name:'App 上架陪跑 — 封測陪跑（NT$1,500）',detail:'我的 App 卡在 Google Play 封閉測試，想找封測陪跑。\nApp 名稱：\n目前測試人數：\n卡關的地方：'},
+{id:'launch-appeal',name:'App 上架陪跑 — 審核被拒救援（NT$2,000）',detail:'我的 App 審核被拒了，想找審核被拒救援。\n平台（App Store / Google Play）：\n被拒原因（可貼拒絕信內容）：\n已經改過什麼：'},
+{id:'launch-full',name:'App 上架陪跑 — 全套上架陪跑（NT$4,900）',detail:'我想找全套上架陪跑，從封測到正式上架。\nApp 名稱與類型：\n目前進度（開發中 / 封測中 / 已被拒）：\n目標上架時間：'}
+];
 var grid=document.getElementById('serviceGrid');
 SERVICES.forEach(function(s){
 var el=document.createElement('article');el.className='card';
@@ -548,6 +623,7 @@ grid.appendChild(el);
 // selects
 var calcService=document.getElementById('calcService'), fService=document.getElementById('fService');
 SERVICES.forEach(function(s){calcService.innerHTML+='<option value="'+s.id+'">'+s.name+'（NT$'+s.price.toLocaleString()+' 起）</option>'; fService.innerHTML+='<option value="'+s.id+'">'+s.name+'</option>';});
+APP_SERVICES.forEach(function(s){fService.innerHTML+='<option value="'+s.id+'">'+s.name+'</option>';});
 var complexMult=1, urgencyMult=1, urgencyMode='general';
 function svc(){return SERVICES.find(function(s){return s.id===calcService.value})||SERVICES[0]}
 function updateCalc(){
@@ -590,7 +666,7 @@ document.querySelectorAll('.copy-btn').forEach(function(b){b.addEventListener('c
 document.querySelectorAll('.copy-email').forEach(function(b){b.addEventListener('click',function(){copyText('daizuo@muse.ai','Email 已複製 ✓ 貼到你的郵件 App 收件人，或到 IG 私訊我');});});
 // order generator
 function genMsg(){
-var s=SERVICES.find(function(x){return x.id===fService.value});
+var s=SERVICES.concat(APP_SERVICES).find(function(x){return x.id===fService.value});
 var detail=document.getElementById('fDetail').value.trim()||'（尚未填寫，請補充想要的內容、用途和參考範本）';
 var date=document.getElementById('fDate').value||'不急，依一般交期';
 var budget=document.getElementById('fBudget').value;
@@ -603,14 +679,15 @@ return txt;
 }
 document.getElementById('genBtn').addEventListener('click',function(){genMsg();showToast('詢問訊息已產生 ✓');document.getElementById('output').scrollIntoView({behavior:'smooth',block:'center'});});
 document.getElementById('copyOutput').addEventListener('click',function(){var t=document.getElementById('output').textContent;if(t.indexOf('會出現在這裡')>-1){t=genMsg();}copyText(t,'詢問訊息已複製 ✓');});
-fService.addEventListener('change',function(){calcService.value=fService.value;updateCalc();});
+fService.addEventListener('change',function(){if(SERVICES.some(function(x){return x.id===fService.value})){calcService.value=fService.value;updateCalc();}});
+document.querySelectorAll('.launch-pick').forEach(function(b){b.addEventListener('click',function(){var s=APP_SERVICES.find(function(x){return x.id===b.dataset.id});if(!s)return;fService.value=s.id;var d=document.getElementById('fDetail');if(!d.value.trim()){d.value=s.detail;}genMsg();document.getElementById('order').scrollIntoView({behavior:'smooth'});showToast('已帶入「'+s.name.split(' — ')[1]+'」，補完資料送出就好 ✓');});});
 var d=new Date();d.setDate(d.getDate()+3);document.getElementById('fDate').value=d.toISOString().slice(0,10);
 genMsg();
 </script>
 
 <script>
 (function(){
- var items=['履歷 NT$800 起','簡報 NT$1,200／10 頁','Excel NT$600 起','AI 影片 NT$299','文案 NT$300 起','翻譯 NT$800／千字','最快 24 小時交件','先報價、確認才開始'];
+ var items=['App 上架陪跑 NT$1,500 起','履歷 NT$800 起','簡報 NT$1,200／10 頁','Excel NT$600 起','AI 影片 NT$299','文案 NT$300 起','翻譯 NT$800／千字','最快 24 小時交件','先報價、確認才開始'];
  var track=items.concat(items).map(function(t){return '<span>'+t+'</span>'}).join('<span><b>✦</b></span>');
  var m=document.createElement('div');m.className='marquee';m.setAttribute('aria-hidden','true');
  m.innerHTML='<div class="marquee-track">'+track+'</div>';
