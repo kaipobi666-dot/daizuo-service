@@ -321,6 +321,7 @@ async function initCloud(){
     const app=appMod.initializeApp(cfg);
     fb={auth:authMod.getAuth(app),db:fsMod.getFirestore(app),authMod,fsMod};
     cloudReady=true;
+    authMod.getRedirectResult(fb.auth).catch(e=>{const el=document.getElementById('loginErr');if(el)el.textContent=authErrZh(e)});
     authMod.onAuthStateChanged(fb.auth,u=>{cloudUser=u;updateCloudLabel();
       if(u&&session!==u.email){if(!accounts[u.email])accounts[u.email]={hash:'google',data:freshData(),createdAt:Date.now(),deviceId};enterSession(u.email)}});
     // live apps sync
@@ -344,10 +345,38 @@ async function cloudSync(){
     for(const t of S.myTests)await setDoc(doc(fb.db,'tests',cloudUser.uid+'_'+t.appId),{...t,tester:session,shot:''},{merge:true});
   }catch(e){}
 }
+function authErrZh(e){
+  const c=(e&&e.code)||'';
+  const m={
+   'auth/popup-closed-by-user':'登入視窗被關閉，請再試一次',
+   'auth/popup-blocked':'登入彈窗被瀏覽器擋下，改用跳轉登入…',
+   'auth/cancelled-popup-request':'登入已取消，請再試一次',
+   'auth/network-request-failed':'網路連不上，請檢查連線後再試',
+   'auth/unauthorized-domain':'這個網域尚未授權登入，請聯絡管理員',
+   'auth/invalid-credential':'帳號或密碼不正確',
+   'auth/wrong-password':'密碼不正確',
+   'auth/user-not-found':'查無此帳號，請先註冊',
+   'auth/email-already-in-use':'此信箱已註冊，請直接登入',
+   'auth/weak-password':'密碼太弱，至少 6 個字元',
+   'auth/invalid-email':'信箱格式不正確',
+   'auth/too-many-requests':'嘗試太多次，請稍後再試',
+   'auth/missing-initial-state':'瀏覽器擋下了登入狀態，請允許彈窗後再試，或改用信箱登入'
+  };
+  return m[c]||'登入失敗，請再試一次（'+(c||'未知錯誤')+'）';
+}
 document.getElementById('btnGoogle').onclick=async()=>{
   if(!cloudReady){toast(T('googleOff'));return}
-  try{await fb.authMod.signInWithPopup(fb.auth,new fb.authMod.GoogleAuthProvider())}
-  catch(e){document.getElementById('loginErr').textContent=String(e.message||e)}
+  const err=document.getElementById('loginErr');err.textContent='';
+  const provider=new fb.authMod.GoogleAuthProvider();
+  try{await fb.authMod.signInWithPopup(fb.auth,provider)}
+  catch(e){
+    const c=(e&&e.code)||'';
+    if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment'){
+      err.textContent=authErrZh(e);
+      try{await fb.authMod.signInWithRedirect(fb.auth,provider)}
+      catch(e2){err.textContent=authErrZh(e2)}
+    }else err.textContent=authErrZh(e);
+  }
 };
 /* ---------- auth (local fallback) ---------- */
 let loginMode='login';
@@ -375,7 +404,7 @@ document.getElementById('btnLoginSubmit').onclick=async()=>{
       else await fb.authMod.signInWithEmailAndPassword(fb.auth,email,pass);
       if(!accounts[email])accounts[email]={hash:'firebase',data:freshData(),createdAt:Date.now(),deviceId};
       enterSession(email);return;
-    }catch(e){err.textContent=String(e.message||e);return}
+    }catch(e){err.textContent=authErrZh(e);return}
   }
   const hash='sha256:'+await sha(email+'|'+pass+'|tester-platform');
   if(loginMode==='register'){
