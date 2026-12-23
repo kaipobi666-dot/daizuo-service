@@ -403,10 +403,16 @@ async function initCloud(){
     const app=appMod.initializeApp(cfg);
     fb={auth:authMod.getAuth(app),db:fsMod.getFirestore(app),authMod,fsMod};
     cloudReady=true;
-    authMod.getRedirectResult(fb.auth).catch(e=>{const el=document.getElementById('loginErr');if(el)el.textContent=authErrZh(e)});
+    // redirect 回來失敗（missing initial state 等）不要靜默：開登入頁＋中文提示＋信箱入口
+    authMod.getRedirectResult(fb.auth).then(r=>{
+      const pending=localStorage.getItem('tester-google-redirect-at');
+      if(r&&r.user){localStorage.removeItem('tester-google-redirect-at');return}
+      if(pending){localStorage.removeItem('tester-google-redirect-at');
+        setTimeout(()=>{if(!cloudUser)showLoginFallback('Google 跳轉登入沒有完成（瀏覽器擋下登入狀態）。請改按上方 Google 彈窗登入，或用下方信箱密碼登入。')},1200);}
+    }).catch(e=>{localStorage.removeItem('tester-google-redirect-at');showLoginFallback(authErrZh(e))});
     authMod.onAuthStateChanged(fb.auth,u=>{
       cloudUser=u;updateCloudLabel();
-      if(u&&u.email){
+      if(u&&u.email){localStorage.removeItem('tester-google-redirect-at');
         if(!accounts[u.email])accounts[u.email]={hash:'google',data:freshData(),createdAt:Date.now(),deviceId};
         if(session!==u.email)enterSession(u.email);else{S=loadData();render()}
         // 本機資料登入後自動上傳（修：舊版登入後從不補同步，登記只留在本機）
@@ -554,23 +560,49 @@ function authErrZh(e){
    'auth/weak-password':'密碼太弱，至少 6 個字元',
    'auth/invalid-email':'信箱格式不正確',
    'auth/too-many-requests':'嘗試太多次，請稍後再試',
-   'auth/missing-initial-state':'瀏覽器擋下了登入狀態，請允許彈窗後再試，或改用信箱登入'
+   'auth/missing-initial-state':'瀏覽器擋下了登入狀態（missing initial state）。請回平台頁改按 Google 彈窗登入，或用下方信箱密碼登入，不要停在錯誤頁',
+   'auth/web-storage-unsupported':'這個瀏覽器不支援登入儲存，請用 Safari/Chrome 開啟，或改用下方信箱密碼登入',
+   'auth/internal-error':'Google 登入發生內部錯誤，請再試一次，或改用下方信箱密碼登入',
+   'auth/operation-not-supported-in-this-environment':'這個環境不支援 Google 彈窗登入，請用 Safari/Chrome 開啟，或改用下方信箱密碼登入'
   };
   return m[c]||'登入失敗，請再試一次（'+(c||'未知錯誤')+'）';
 }
+/* iPhone Safari / in-app 瀏覽器：authDomain(kaibo-tester.firebaseapp.com) 與平台(github.io) 不同站，
+   signInWithRedirect 的 sessionStorage 被儲存分割擋下 → 卡在 firebaseapp「missing initial state」死頁，
+   本站程式無法攔截那頁。解法：popup 為主；iOS/in-app popup 被擋時絕不走 redirect，
+   直接中文提示＋信箱登入入口；非 iOS 才 fallback redirect。自訂 authDomain 需同網域託管並代理 /__/auth/，
+   GitHub Pages 靜態託管做不到代理（誠實差距，見 FIREBASE-SETUP.md），故不改 authDomain。 */
+function isIOSDevice(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+function isInAppBrowser(){return /Line\/|FBAN|FBAV|Instagram|MicroMessenger|Twitter/i.test(navigator.userAgent)}
+function showLoginFallback(msg){
+  setLoginMode('login');showLogin();
+  const err=document.getElementById('loginErr');if(err)err.textContent=msg;
+  const em=document.getElementById('loginEmail');
+  if(em){em.scrollIntoView({block:'center'});try{em.focus({preventScroll:true})}catch(e){}}
+}
+let googleSigningIn=false;
 document.getElementById('btnGoogle').onclick=async()=>{
   if(!cloudReady){toast(T('googleOff'));return}
+  if(googleSigningIn)return;googleSigningIn=true;
+  const btn=document.getElementById('btnGoogle');btn.disabled=true;
   const err=document.getElementById('loginErr');err.textContent='';
   const provider=new fb.authMod.GoogleAuthProvider();
-  try{await fb.authMod.signInWithPopup(fb.auth,provider)}
+  if(provider.setCustomParameters)provider.setCustomParameters({prompt:'select_account'});
+  try{await fb.authMod.signInWithPopup(fb.auth,provider);localStorage.removeItem('tester-google-redirect-at')}
   catch(e){
     const c=(e&&e.code)||'';
-    if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment'){
+    if((c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment')&&!isIOSDevice()&&!isInAppBrowser()){
+      // 非 iOS：popup 被擋才 fallback redirect（先記標記，回來失敗可提示）
       err.textContent=authErrZh(e);
-      try{await fb.authMod.signInWithRedirect(fb.auth,provider)}
-      catch(e2){err.textContent=authErrZh(e2)}
+      try{localStorage.setItem('tester-google-redirect-at',String(Date.now()));await fb.authMod.signInWithRedirect(fb.auth,provider)}
+      catch(e2){localStorage.removeItem('tester-google-redirect-at');showLoginFallback(authErrZh(e2))}
+    }else if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment'){
+      // iOS/in-app：redirect 必卡 firebaseapp 死頁，不走；提示允許彈窗＋信箱入口
+      showLoginFallback('Google 登入彈窗被擋下了。請在 Safari 設定允許彈出式視窗後再按一次 Google 登入；若在 App 內建瀏覽器，請改用 Safari 開啟本頁。也可以直接用下方信箱密碼登入。');
+    }else if(c==='auth/missing-initial-state'||c==='auth/web-storage-unsupported'||c==='auth/internal-error'){
+      showLoginFallback(authErrZh(e));
     }else err.textContent=authErrZh(e);
-  }
+  }finally{googleSigningIn=false;btn.disabled=false}
 };
 /* ---------- auth (local fallback) ---------- */
 let loginMode='login';
