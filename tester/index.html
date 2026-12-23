@@ -81,7 +81,7 @@ nav button b{display:block;font-size:20px;line-height:1.15}nav button.on{color:v
 <div class="notice" id="hallNotice"></div>
 <div id="rematchBox"></div>
 <div id="hallList"></div>
-<h3 style="margin:18px 0 10px" data-i18n="wall">🏆 成功案例牆（12 人＋14 天完成）</h3>
+<h3 id="wallTitle" style="margin:18px 0 10px" data-i18n="wall">🏆 成功案例牆（12 人＋14 天完成）</h3>
 <div class="wall" id="successWall"></div>
 </section>
 <section class="tab" id="tab-mine">
@@ -185,7 +185,7 @@ const DAY=864e5, AKEY='tester-accounts-v2', SKEY='tester-session-v1', LKEY='test
 /* ---------- i18n ---------- */
 const I={
 zh:{title:'封測互助平台',subtitle:'Google Play 封閉測試專用（Android）・先幫測別人才曝光',credit:'信用分',helping:'幫測中',myrank:'我的排名',local:'本機模式',cloud:'雲端同步',cloudOff:'雲端未啟用',
-wall:'🏆 成功案例牆（12 人＋14 天完成）',remindTitle:'🔔 掉隊提醒',adminTitle:'🛡️ 管理員複審（爭議處理）',adminDesc:'開發者親審有爭議時由管理員複審。示範模式可直接處理下方爭議案件。',
+wall:'🏆 成功案例牆（12 人＋14 天完成）',remindTitle:'🔔 掉隊提醒',adminTitle:'🛡️ 管理員複審（爭議處理）',adminDesc:'開發者親審有爭議時由管理員複審。',emptyHall:'大廳還沒有真實登記',emptyHallDesc:'這裡只顯示通過平台審核的真實封測登記。登記你的 App，成為第一個上大廳的開發者。',emptyHallBtn:'登記我的 App',
 regTitle:'🚀 登記我的 Android App',regDesc:'只收 Google Play 封閉測試（Android）。登記後先幫測別人並通過開發者親審，才會出現在媒合大廳。全程 App 內媒合，不私訊。',
 fName:'App 名稱',fMode:'媒合模式',modeLink:'連結模式（群組＋opt-in，推薦）',modeEmail:'信箱模式（開發者加測試者信箱）',fNeed:'需要測試者人數',fHave:'Play Console 目前 opt-in 人數',btnRegister:'登記 App',
 boostTitle:'⚡ 付費加速（人工收款）',boostDesc:'填表送出後，我們以信箱確認方案與匯款方式，確認收款才開通。不接線上金流、不會假裝已付款。',boostPlan:'方案',
@@ -194,7 +194,7 @@ boostName:'稱呼',boostNote:'App 名稱／目前狀況',btnBoost:'送出申請�
 navHall:'媒合大廳',navMine:'我的測試',navMyApp:'我的 App',navService:'陪跑服務',
 loginTag:'Google Play 封閉測試專用（Android）<br>先幫測別人，你的 App 才曝光・開發者親審・14 天追蹤',googleLogin:'使用 Google 帳號登入',orEmail:'或用信箱密碼',
 login:'登入',register:'註冊',password:'密碼',guest:'👀 先訪客瀏覽媒合大廳',shotLabel:'安裝截圖證明（上傳，由該 App 開發者親審）',noteLabel:'一句話真實使用心得',
-btnJoin:'送出證明，等待開發者親審',cancel:'取消',demo:'示範',mine:'我的 App',people:'人',lack:'還缺',full:'已湊滿 🎉',joinBtn:'加入測試，幫他湊人',
+btnJoin:'送出證明，等待開發者親審',cancel:'取消',mine:'我的 App',people:'人',lack:'還缺',full:'已湊滿 🎉',joinBtn:'加入測試，幫他湊人',
 pending:'⏳ 證明待開發者親審',approved:'✓ 已加入測試（14 天追蹤中）',rejected:'✗ 證明被判虛假，可重新送出',
 hallNotice:'規則：<b>先幫測 1 個 app 並通過開發者親審，你的 app 才曝光</b>；下載者上傳截圖，開發者回報真實／虛假，通過才計入人數。媒合走 App 內，不私訊。<b>只從 Play 商店安裝，不要裝 APK。</b>',
 
@@ -213,13 +213,13 @@ checkin:'今日打開簽到 +2 信用',checked:'今天已簽到',daysLeft:'還�
 warnMiss:'⚠️ 已 {n} 天未簽到，再不打開將標記掉隊',dropped:'✗ 已掉隊（3 天未簽到），已自動補媒合，大廳缺人已更新',
 noTests:'還沒幫測任何 App',noTestsDesc:'去媒合大廳加入 1 個測試並通過開發者親審，你的 App 才會曝光。',
 unexposed:'未曝光：先幫測 1 個 App 並通過開發者親審',exposed:'曝光中・排名',noMyApp:'尚未登記 App。登記後先幫測別人並通過開發者親審，才會出現在媒合大廳。',
-simulate:'模擬有人加入 +1（示範）',remove:'移除登記',deviceFlag:'⚠️ 同裝置多帳號標記',dupShot:'⚠️ 截圖與既有證明重複，已標記待複審',
+remove:'移除登記',deviceFlag:'⚠️ 同裝置多帳號標記',dupShot:'⚠️ 截圖與既有證明重複，已標記待複審',
 capHit:'今日信用已達上限 20',guestMode:'👀 訪客模式（只能瀏覽）',logout:'登出／切換',loginBtn:'登入',
 devReviewTitle:'👑 我的測試者（開發者親審）',devReviewDesc:'開發者看最準：下載者上傳截圖，你親自回報真實／虛假（虛假選原因），通過才計入人數。爭議由管理員複審。',
 consoleTitle:'📊 人數新增確認',consoleDesc:'填 Play Console 目前 opt-in 人數，系統對照平台親審通過人數。',platformCount:'平台親審通過',consoleCount:'Console opt-in',diffCount:'差異',saveConsole:'更新 Console 人數',consoleHint:'Console 較多＝有平台外加入；平台較多＝Console 尚未反映或有人退出。',
 joinedAt:'加入日期',stageDay0:'第 0 天證明',stageDay14:'第 14 天證明',devLayer:'開發者親審',finalLayer:'最終判定',waitingDev:'⏳ 待開發者親審',counted:'已計入人數',notCounted:'未計入人數',noMyTesters:'還沒有人幫測你的 App。曝光後測試者送證明會出現在這裡。',
 trust:'信任分',reserve:'預備',core:'核心',seats:'名額',day0Check:'第0天截圖',day14Check:'第14天截圖＋回饋',submitFinal:'送第 14 天截圖＋文字回饋',finalPending:'⏳ 第 14 天證明待開發者親審',finalRejected:'✗ 第 14 天證明被判虛假，可重送',incomplete:'未完成：雙截圖＋文字回饋缺一不可',shotRequired:'請上傳截圖證明（雙截圖機制）',feedbackLabel:'文字回饋（bug／好用／想改）',
-report:'🚨 檢舉',platformReview:'🛡️ 平台審核（管理員）',platformReviewDesc:'點開 opt-in 與 Group 連結確認可達、是真封測，才核准曝光。假網站／有毒 app／打不開就退回。示範資料已標示並預先核准。',
+report:'🚨 檢舉',platformReview:'🛡️ 平台審核（管理員）',platformReviewDesc:'點開 opt-in 與 Group 連結確認可達、是真封測，才核准曝光。假網站／有毒 app／打不開就退回。',
 reviewPending:'⏳ 待平台審核（連結確認後才曝光）',reviewApproved:'✓ 平台審核通過',reviewRejected:'✗ 平台審核退回，請修正連結後重新登記',delisted:'🚫 檢舉達門檻，已下架待複審',approveListing:'核准曝光',rejectListing:'退回',restoreListing:'複審通過，恢復上架',noPlatformReview:'目前沒有待審核／下架 App。',
 badOptin:'opt-in 連結格式不對：須為 https://play.google.com/apps/testing/套件名',badGroup:'Group 連結格式不對：須為 https://groups.google.com/g/群組名',onlyPlay:'只從 Google Play 商店安裝，不要安裝 APK 檔案或不明來源程式。',
 serviceHtml:`<div class="card"><h3>封測陪跑</h3><div class="price">NT$1,500<span class="sub">／一個 App</span></div><ul><li>封閉測試湊測試者協助</li><li>互測媒合</li><li>14 天代管提醒</li><li>截圖證明追蹤與進度回報</li></ul></div>
@@ -228,7 +228,7 @@ serviceHtml:`<div class="card"><h3>封測陪跑</h3><div class="price">NT$1,500<
 <p class="sub">不保證湊滿人數、不保證過審；不買假測試者、不刷評價。</p>
 <a href="https://kaipobi666-dot.github.io/daizuo-service/#app-launch" target="_blank" rel="noopener"><button class="full">前往陪跑服務頁諮詢</button></a>`},
 en:{title:'Closed Test Exchange',subtitle:'Google Play closed testing only (Android) · Test others first to get listed',credit:'Credit',helping:'Testing',myrank:'My rank',local:'Local mode',cloud:'Cloud sync',cloudOff:'Cloud off',
-wall:'🏆 Success Wall (12 testers + 14 days done)',remindTitle:'🔔 Dropout reminders',adminTitle:'🛡️ Admin review (disputes)',adminDesc:'Disputed developer reviews go to admin. Demo mode can resolve disputes below.',
+wall:'🏆 Success Wall (12 testers + 14 days done)',remindTitle:'🔔 Dropout reminders',adminTitle:'🛡️ Admin review (disputes)',adminDesc:'Disputed developer reviews go to admin.',emptyHall:'No real listings yet',emptyHallDesc:'Only platform-approved real closed tests appear here. Register your app to be the first in the hall.',emptyHallBtn:'Register my app',
 regTitle:'🚀 Register my Android app',regDesc:'Google Play closed tests only (Android). Test someone else and pass developer review to appear in the hall. All matching in-app, no DMs.',
 fName:'App name',fMode:'Matching mode',modeLink:'Link mode (Group + opt-in, recommended)',modeEmail:'Email mode (developer adds tester emails)',fNeed:'Testers needed',fHave:'Current Play Console opt-ins',btnRegister:'Register app',
 boostTitle:'⚡ Paid boost (manual payment)',boostDesc:'Submit the form and we confirm plan and payment by email. Activated only after payment is confirmed. No fake online checkout.',boostPlan:'Plan',
@@ -237,7 +237,7 @@ boostName:'Your name',boostNote:'App name / current status',btnBoost:'Submit (op
 navHall:'Hall',navMine:'My tests',navMyApp:'My app',navService:'Coaching',
 loginTag:'Google Play closed testing only (Android)<br>Test others first · Developer review · 14-day tracking',googleLogin:'Sign in with Google',orEmail:'or email + password',
 login:'Log in',register:'Register',password:'Password',guest:'👀 Browse as guest',shotLabel:'Install screenshot proof (reviewed by the app developer)',noteLabel:'One-line real usage note',
-btnJoin:'Submit proof for developer review',cancel:'Cancel',demo:'Demo',mine:'My app',people:'testers',lack:'Need',full:'Full 🎉',joinBtn:'Join test, help fill',
+btnJoin:'Submit proof for developer review',cancel:'Cancel',mine:'My app',people:'testers',lack:'Need',full:'Full 🎉',joinBtn:'Join test, help fill',
 pending:'⏳ Proof pending developer review',approved:'✓ Joined (14-day tracking)',rejected:'✗ Proof judged fake, resubmit',
 hallNotice:'Rule: <b>test 1 app and pass developer review before your app is listed</b>. Test daily to climb; stop and you slide. All matching in-app, no DMs.',
 remindDesc:'Daily check-in for 14 days; 2 missed days = warning, 3 = dropout + auto re-matching (hall updates instantly). Local browser notifications, not server push.',
@@ -255,13 +255,13 @@ checkin:'Check in today +2 credit',checked:'Checked in today',daysLeft:'left',da
 warnMiss:'⚠️ No check-in for {n} days — open the app or be marked dropped',dropped:'✗ Dropped (3 days no check-in). Auto re-matching done; hall updated',
 noTests:'No tests yet',noTestsDesc:'Join 1 test in the hall and pass developer review to get your app listed.',
 unexposed:'Not listed: test 1 app and pass review first',exposed:'Listed · Rank',noMyApp:'No app registered yet. Register, then test others and pass review to appear in the hall.',
-simulate:'Simulate +1 tester (demo)',remove:'Remove listing',deviceFlag:'⚠️ Multiple accounts on this device',dupShot:'⚠️ Screenshot duplicates an existing proof — flagged',
+remove:'Remove listing',deviceFlag:'⚠️ Multiple accounts on this device',dupShot:'⚠️ Screenshot duplicates an existing proof — flagged',
 capHit:'Daily credit cap 20 reached',guestMode:'👀 Guest (browse only)',logout:'Log out / switch',loginBtn:'Log in',
 devReviewTitle:'👑 My testers (developer review)',devReviewDesc:'The developer knows best: you judge real/fake, only approved testers count. Disputes go to admin review.',
 consoleTitle:'📊 Tester count check',consoleDesc:'Enter current Play Console opt-ins; compare with platform developer-approved testers.',platformCount:'Platform approved',consoleCount:'Console opt-ins',diffCount:'Difference',saveConsole:'Update Console count',consoleHint:'Console higher = joined outside platform; platform higher = Console lag or someone left.',
 joinedAt:'Joined',stageDay0:'Day 0 proof',stageDay14:'Day 14 proof',devLayer:'Developer review',finalLayer:'Final',waitingDev:'⏳ Waiting for developer review',counted:'Counted',notCounted:'Not counted',noMyTesters:'No one has tested your app yet. Proofs will appear here.',
 trust:'Trust',reserve:'reserve',core:'core',seats:'seats',day0Check:'Day 0 screenshot',day14Check:'Day 14 screenshot + feedback',submitFinal:'Submit day 14 screenshot + feedback',finalPending:'⏳ Day 14 proof waiting for developer',finalRejected:'✗ Day 14 proof judged fake, resubmit',incomplete:'Incomplete: both screenshots + feedback required',shotRequired:'Upload screenshot proof (dual-proof rule)',feedbackLabel:'Written feedback (bugs / works / changes)',
-report:'🚨 Report',platformReview:'🛡️ Platform review (admin)',platformReviewDesc:'Open opt-in and Group links to confirm reachable and genuine before approving. Reject fake sites, toxic apps, or broken links. Demo listings are labelled and pre-approved.',
+report:'🚨 Report',platformReview:'🛡️ Platform review (admin)',platformReviewDesc:'Open opt-in and Group links to confirm reachable and genuine before approving. Reject fake sites, toxic apps, or broken links.',
 reviewPending:'⏳ Platform review pending',reviewApproved:'✓ Platform approved',reviewRejected:'✗ Platform rejected — fix links and re-register',delisted:'🚫 Reported by 3+ users, delisted pending re-review',approveListing:'Approve listing',rejectListing:'Reject',restoreListing:'Restore listing',noPlatformReview:'No pending or delisted apps.',
 badOptin:'Bad opt-in link: must be https://play.google.com/apps/testing/<package>',badGroup:'Bad Group link: must be https://groups.google.com/g/<group>',onlyPlay:'Install only from Google Play. Never install APK files or unknown sources.',
 serviceHtml:`<div class="card"><h3>Closed-test coaching</h3><div class="price">NT$1,500<span class="sub"> / app</span></div><ul><li>Tester recruiting help</li><li>Mutual-test matching</li><li>14-day managed reminders</li><li>Screenshot proof tracking</li></ul></div>
@@ -287,22 +287,8 @@ document.getElementById('btnLang').onclick=()=>{lang=lang==='en'?'zh':'en';local
 /* ---------- device / anti-cheat identity ---------- */
 let deviceId=localStorage.getItem(DKEY);
 if(!deviceId){deviceId='dev-'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem(DKEY,deviceId)}
-/* ---------- seed / data ---------- */
-const seed=[
-{id:'popo',name:'啵啵舒壓館-擠粉刺痘痘',have:6,need:12,credit:86,trust:96,mode:'link',group:'https://groups.google.com/g/popo-shuya-testers',optin:'https://play.google.com/apps/testing/org.eu.daizuo.shuya',demo:true,reviewStatus:'approved',owner:'demo-popo',desc:'舒壓擠粉刺遊戲，開著玩一局就好'},
-{id:'goose',name:'Grease The Goose',have:9,need:12,credit:74,trust:91,mode:'link',group:'https://groups.google.com/g/grease-the-goose-testers',optin:'https://play.google.com/apps/testing/com.greasethegoose.app',demo:true,reviewStatus:'approved',owner:'demo-goose',desc:'運動提醒習慣 App'},
-{id:'minigoal',name:'MiniGoal',have:10,need:12,credit:68,trust:88,mode:'email',group:'',optin:'',demo:true,reviewStatus:'approved',owner:'demo-mini',desc:'習慣追蹤 App（信箱模式示範）'},
-{id:'board',name:'Board Gamer Finder',have:4,need:12,credit:52,trust:79,mode:'link',group:'',optin:'',demo:true,reviewStatus:'approved',owner:'demo-board',desc:'桌遊玩家媒合（示範資料）'}];
-const successSeed=[
-{name:'啵啵舒壓館-擠粉刺痘痘',done:false,info:'6/12・互測進行中',demo:true},
-{name:'Demo Habit App',done:true,info:'12/12・14 天完成・已申請正式版',demo:true},
-{name:'Demo Puzzle Game',done:true,info:'15/15・14 天完成・已上架',demo:true},
-{name:'Demo Finance Tool',done:true,info:'12/12・14 天完成',demo:true}];
-function seedPool(){return[
-{id:'proof-demo1',submitter:'demo-dev-a@example.com',appId:'popo',appName:'啵啵舒壓館-擠粉刺痘痘',note:'擠了鼻子粉刺，盤子有收集到',shot:'',shotHash:'demo-hash-1',stage:'day0',owner:'demo-popo',devStatus:'pending',status:'pending',createdAt:Date.now()-36e5,demo:true},
-{id:'proof-demo2',submitter:'demo-dev-b@example.com',appId:'goose',appName:'Grease The Goose',note:'Opened and set a reminder',shot:'',shotHash:'demo-hash-2',stage:'day0',owner:'demo-goose',devStatus:'pending',status:'pending',createdAt:Date.now()-72e5,demo:true},
-{id:'proof-demo3',submitter:'demo-dev-c@example.com',appId:'board',appName:'Board Gamer Finder',note:'（示範爭議案件）',shot:'',shotHash:'demo-hash-3',stage:'day0',owner:'demo-board',devStatus:'rejected',devReason:'截圖模糊看不清',status:'disputed',verdict:'fake',reason:'r4',reviewer:'demo-dev-d@example.com',createdAt:Date.now()-864e5,demo:true}]}
-let pool;try{pool=JSON.parse(localStorage.getItem(PKEY))||seedPool()}catch(e){pool=seedPool()}
+/* ---------- data（無示範資料：大廳只顯示 Firestore 真登記） ---------- */
+let pool;try{pool=JSON.parse(localStorage.getItem(PKEY))||[]}catch(e){pool=[]}
 function savePool(){localStorage.setItem(PKEY,JSON.stringify(pool))}
 let reports={};try{reports=JSON.parse(localStorage.getItem(RKEY))||{}}catch(e){}
 function saveReports(){localStorage.setItem(RKEY,JSON.stringify(reports))}
@@ -313,8 +299,8 @@ let accounts={};try{accounts=JSON.parse(localStorage.getItem(AKEY))||{}}catch(e)
 // migrate v1 accounts
 try{const old=JSON.parse(localStorage.getItem('tester-accounts-v1'));if(old&&!Object.keys(accounts).length){accounts=old;}}catch(e){}
 let session=localStorage.getItem(SKEY)||'';
-function freshData(){return{apps:JSON.parse(JSON.stringify(seed)),myApp:null,myTests:[],credit:0,trust:100,trustLog:[],creditLog:[],reviewsDone:[],pairReviews:{},flags:[]}}
-function norm(d){d=d||freshData();d.creditLog=d.creditLog||[];d.reviewsDone=d.reviewsDone||[];d.pairReviews=d.pairReviews||{};d.flags=d.flags||[];d.myTests=d.myTests||[];d.apps=d.apps||JSON.parse(JSON.stringify(seed));if(d.trust==null)d.trust=100;d.trustLog=d.trustLog||[];
+function freshData(){return{apps:[],myApp:null,myTests:[],credit:0,trust:100,trustLog:[],creditLog:[],reviewsDone:[],pairReviews:{},flags:[]}}
+function norm(d){d=d||freshData();d.creditLog=d.creditLog||[];d.reviewsDone=d.reviewsDone||[];d.pairReviews=d.pairReviews||{};d.flags=d.flags||[];d.myTests=d.myTests||[];d.apps=(d.apps||[]).filter(a=>a&&!a.demo&&!DEMO_APP_IDS.has(a.id));d.myTests=d.myTests.filter(t=>!isDemoTest(t));if(d.trust==null)d.trust=100;d.trustLog=d.trustLog||[];
   for(const t of d.myTests){t.day0Status=t.day0Status||t.status||'pending';t.day14Status=t.day14Status||'missing';t.day0ProofId=t.day0ProofId||t.proofId||''}
   if(d.myApp){if(!d.myApp.reviewStatus)d.myApp.reviewStatus='pending';if(d.myApp.consoleHave==null)d.myApp.consoleHave=d.myApp.have||0;if(d.myApp.baseHave==null)d.myApp.baseHave=d.myApp.consoleHave;d.myApp.trust=d.trust}
   return d}
@@ -322,9 +308,34 @@ function seatsOf(a){return Math.max(a.need||12,14)}
 function coreReserveText(a){const core=Math.min(a.have||0,12),res=Math.max(0,(a.have||0)-12);return T('core')+' '+core+'/12 · '+T('reserve')+' '+res+'/2 · '+T('seats')+' '+(a.have||0)+'/'+seatsOf(a)}
 function normProof(p){p.stage=p.stage||'day0';p.owner=p.owner||'';delete p.peerStatus;p.devStatus=p.devStatus||'pending';p.status=p.status||'pending';return p}
 pool=pool.map(normProof);
+/* 示範資料判定：demo 標記 / 示範 app id / demo- owner，永不上傳雲端 */
+const DEMO_APP_IDS=new Set(['popo','goose','minigoal','board']); // 舊版示範 app id，僅供清除本機舊資料
+function isDemoAppId(id){return DEMO_APP_IDS.has(id)}
+function isDemoOwner(o){return typeof o==='string'&&o.startsWith('demo-')}
+function isDemoProof(p){return !!(p&&(p.demo||isDemoAppId(p.appId)||isDemoOwner(p.owner)||(typeof p.id==='string'&&p.id.startsWith('proof-demo'))))}
+function isDemoTest(t){return !!(t&&(t.demo||isDemoAppId(t.appId)||isDemoOwner(t.owner)))}
+function realCredit(){const demoAmt=(S.creditLog||[]).filter(l=>l.demo).reduce((x,l)=>x+(l.amt||0),0);return Math.max(0,(S.credit||0)-demoAmt)}
+let remoteApps=[];
 function platformApprovedCount(appId){const seen=new Set();for(const p of pool){if(p.appId===appId&&p.stage==='day0'&&p.status==='approved'&&p.countApplied)seen.add(p.submitter)}return seen.size}
 function loadData(){if(session&&session!=='guest'&&accounts[session])return norm(accounts[session].data);return freshData()}
 let S=loadData();
+/* 清除本機舊示範資料（舊版手機殘留）：示範 proof/幫測/檢舉/信用全清，只留真資料 */
+(function purgeDemoLocal(){
+  pool=pool.filter(p=>!isDemoProof(p));savePool();
+  for(const id of Object.keys(reports))if(isDemoAppId(id))delete reports[id];
+  saveReports();
+  for(const email of Object.keys(accounts)){
+    const d=accounts[email]&&accounts[email].data;if(!d)continue;
+    const demoAmt=(d.creditLog||[]).filter(l=>l.demo||isDemoAppId(l.appId)).reduce((x,l)=>x+(l.amt||0),0);
+    if(demoAmt)d.credit=Math.max(0,(d.credit||0)-demoAmt);
+    d.creditLog=(d.creditLog||[]).filter(l=>!l.demo&&!isDemoAppId(l.appId));
+    d.apps=(d.apps||[]).filter(a=>a&&!a.demo&&!DEMO_APP_IDS.has(a.id));
+    d.myTests=(d.myTests||[]).filter(t=>!isDemoTest(t));
+    d.trustLog=(d.trustLog||[]).filter(l=>!isDemoAppId(l.appId));
+  }
+  try{localStorage.setItem(AKEY,JSON.stringify(accounts))}catch(e){}
+  S=loadData();
+})();
 function persistLocal(){if(session&&session!=='guest'&&accounts[session]){accounts[session].data=S;localStorage.setItem(AKEY,JSON.stringify(accounts))}}
 function save(){persistLocal();scheduleCloudSync()}
 function isGuest(){return !session||session==='guest'}
@@ -342,7 +353,7 @@ function grantCredit(amt,why){
   return grant;
 }
 /* ---------- cloud (Firebase) ---------- */
-let cloudReady=false,cloudUser=null,fb=null,remoteApps=[],cloudSyncTimer=null,cloudSyncing=false,cloudPending=false;
+let cloudReady=false,cloudUser=null,fb=null,cloudSyncTimer=null,cloudSyncing=false,cloudPending=false,cloudStatusText='';
 function sanitize(v){
   if(Array.isArray(v))return v.map(sanitize);
   if(v&&typeof v==='object'){const o={};for(const k of Object.keys(v)){if(v[k]===undefined||typeof v[k]==='function')continue;o[k]=sanitize(v[k])}return o}
@@ -370,7 +381,7 @@ async function initCloud(){
         if(!accounts[u.email])accounts[u.email]={hash:'google',data:freshData(),createdAt:Date.now(),deviceId};
         if(session!==u.email)enterSession(u.email);else{S=loadData();render()}
         // 本機資料登入後自動上傳（修：舊版登入後從不補同步，登記只留在本機）
-        cloudSync({notify:!!(S.myApp||S.myTests.length)});
+        cloudSync(); // 背景自動同步：失敗只顯示小字狀態，不跳大提示
       }
     });
     fsMod.onSnapshot(fsMod.collection(fb.db,'proofs'),snap=>{
@@ -381,9 +392,9 @@ async function initCloud(){
     },e=>console.warn('proofs sync',e&&e.code));
     fsMod.onSnapshot(fsMod.collection(fb.db,'apps'),snap=>{
       remoteApps=[];snap.forEach(d=>{const a={...d.data()};a._docId=d.id;a.id=a.id||d.id;a.mine=(a.owner===session);remoteApps.push(a)});
-      // 大廳 = 示範資料 + 雲端真登記（修：舊版遠端非空就整批覆蓋示範）
+      // 大廳只顯示 Firestore 真登記（無示範資料）
       const seen=new Set();const merged=[];
-      for(const a of [...JSON.parse(JSON.stringify(seed)),...remoteApps]){if(!seen.has(a.id)){seen.add(a.id);merged.push(a)}}
+      for(const a of remoteApps){if(a&&!a.demo&&!DEMO_APP_IDS.has(a.id)&&!seen.has(a.id)){seen.add(a.id);merged.push(a)}}
       S.apps=merged;
       const mineRemote=remoteApps.find(a=>a.owner===session);
       if(mineRemote&&(!S.myApp||(mineRemote.updatedAt||0)>(S.myApp.updatedAt||0))){
@@ -402,8 +413,9 @@ async function initCloud(){
 }
 function updateCloudLabel(){
   document.getElementById('mCloud').textContent=cloudReady?'☁️':'💾';
-  document.getElementById('cloudLabel').textContent=cloudReady?T('cloud'):T('local');
+  document.getElementById('cloudLabel').textContent=cloudStatusText||(cloudReady?T('cloud'):T('local'));
 }
+function setCloudStatus(txt){cloudStatusText=txt||'';updateCloudLabel()}
 function scheduleCloudSync(){
   if(isGuest())return;
   cloudPending=true;
@@ -425,27 +437,43 @@ async function cloudSync(opts){
   if(cloudSyncing){for(let i=0;i<50&&cloudSyncing;i++)await new Promise(r=>setTimeout(r,100));if(cloudSyncing){cloudPending=true;return{ok:false,reason:'busy'}}}
   cloudSyncing=true;cloudPending=false;
   const errors=[];
-  const tryWrite=async(col,id,data)=>{try{await cloudWrite(col,id,data)}catch(e){errors.push(col+':'+cloudErrZh(e))}};
+  const tryWrite=async(col,id,data)=>{try{await cloudWrite(col,id,data);return true}catch(e){errors.push(col+':'+cloudErrZh(e));return false}};
   try{
-    await tryWrite('users',cloudUser.uid,{email:session,credit:S.credit,trust:S.trust,deviceId,updatedAt:Date.now()});
+    await tryWrite('users',cloudUser.uid,{email:session,credit:realCredit(),trust:S.trust,deviceId,updatedAt:Date.now()});
     if(S.myApp){
-      const payload={...S.myApp,owner:session,ownerUid:cloudUser.uid,updatedAt:Date.now()};
+      const payload={...S.myApp,credit:realCredit(),owner:session,ownerUid:cloudUser.uid,updatedAt:Date.now()};
       delete payload._docId;
       if(S.myApp.cloudSynced&&!isAdmin())delete payload.reviewStatus; // 審核狀態由管理員改，避免覆蓋核准結果
       await tryWrite('apps',cloudUser.uid,payload);
       if(!errors.length)S.myApp.cloudSynced=true;
     }
-    for(const t of S.myTests)await tryWrite('tests',cloudUser.uid+'_'+t.appId,{...t,tester:session,shot:'',finalShot:''});
-    for(const pr of pool){
-      if(pr.submitter===session&&!pr.demo)
-        await tryWrite('proofs',pr.id,{...pr,shot:(pr.shot&&pr.shot.length<700000)?pr.shot:''});
+    for(const t of S.myTests){
+      if(isDemoTest(t))continue; // 示範幫測不上傳
+      await tryWrite('tests',cloudUser.uid+'_'+t.appId,{...t,tester:session,shot:'',finalShot:''});
     }
-    for(const appId of Object.keys(reports))
+    for(const pr of pool){
+      if(isDemoProof(pr))continue; // 示範證明不上傳（舊版幫測示範 app 的 proof 沒標 demo，靠 appId/owner 擋）
+      if(pr.submitter!==session)continue; // 不是本人提交的舊本機 proof 跳過，不報錯
+      if(pr.cloudSynced||pr.cloudSkipped)continue; // 已上傳者提交者無權再更新（親審由開發者寫），跳過
+      if(pr.status!=='pending'){pr.cloudSkipped=true;continue} // 規則只准建立 pending；舊的已核准/退回本機 proof 跳過不報錯
+      const ok=await tryWrite('proofs',pr.id,{...pr,shot:(pr.shot&&pr.shot.length<700000)?pr.shot:''});
+      if(ok)pr.cloudSynced=true;
+    }
+    savePool();
+    for(const appId of Object.keys(reports)){
+      if(isDemoAppId(appId))continue; // 示範 app 檢舉不上傳
       for(const r of reports[appId])
         if(r.by===session)await tryWrite('reports',appId+'_'+session.replace(/[^a-zA-Z0-9]/g,'_'),{appId,by:r.by,reason:r.reason,at:r.at});
+    }
   }finally{cloudSyncing=false}
   persistLocal();
-  if(errors.length){toast('❌ '+errors[0]);return{ok:false,errors}}
+  if(errors.length){
+    console.warn('cloudSync',errors);
+    if(opts.notify)toast('❌ '+errors[0]); // 只有用戶剛做的動作才跳大提示
+    else setCloudStatus('☁️ 同步待重試'); // 背景同步失敗只顯示小字狀態
+    return{ok:false,errors};
+  }
+  setCloudStatus('');
   if(opts.notify)toast('☁️ 已同步到雲端');
   if(cloudPending)scheduleCloudSync();
   return{ok:true};
@@ -531,25 +559,16 @@ document.getElementById('btnAcct').onclick=()=>{
   session='';localStorage.removeItem(SKEY);S=freshData();render();switchTab('hall');setLoginMode('login');showLogin();
 };
 /* ---------- hall / ranking ---------- */
-function helpedApproved(){return S.myTests.some(t=>t.status==='approved')}
+function helpedApproved(){return S.myTests.some(t=>t.status==='approved'&&!isDemoTest(t))}
 function exposed(){return helpedApproved()&&S.myApp&&S.myApp.reviewStatus==='approved'&&reportCount(S.myApp.id)<3}
-function sharedApps(){
-  const out=[];
-  for(const email of Object.keys(accounts)){
-    if(email===session)continue;
-    const d=norm(accounts[email].data);
-    if(d.myApp&&d.myApp.reviewStatus==='approved'&&reportCount(d.myApp.id)<3&&d.myTests.some(t=>t.status==='approved'))out.push({...d.myApp,mine:false});
-  }
-  return out;
-}
 function findApp(id){
-  return S.apps.find(x=>x.id===id)||sharedApps().find(x=>x.id===id)||(S.myApp&&S.myApp.id===id?S.myApp:null);
+  return S.apps.find(x=>x.id===id)||(S.myApp&&S.myApp.id===id?S.myApp:null);
 }
 function ranked(){
   const seen=new Set();const list=[];
-  for(const a of [...S.apps.filter(a=>!a.mine&&(a.reviewStatus||'approved')==='approved'&&reportCount(a.id)<3),...sharedApps()]){if(!seen.has(a.id)){seen.add(a.id);list.push(a)}}
+  for(const a of S.apps.filter(a=>!a.mine&&a.reviewStatus==='approved'&&reportCount(a.id)<3)){if(!seen.has(a.id)){seen.add(a.id);list.push(a)}}
   if(S.myApp&&exposed())list.push(S.myApp);
-  const boost=S.myTests.filter(t=>t.status==='approved').length*8;
+  const boost=S.myTests.filter(t=>t.status==='approved'&&!isDemoTest(t)).length*8;
   return list.sort((a,b)=>(((b.boostUntil&&b.boostUntil>Date.now())?1e6:0)+(b.need-b.have)*10+b.credit+(b.mine?boost:0))-(((a.boostUntil&&a.boostUntil>Date.now())?1e6:0)+(a.need-a.have)*10+a.credit+(a.mine?boost:0)));
 }
 function myRank(){if(!S.myApp||!exposed())return'—';const r=ranked().findIndex(a=>a.mine);return r<0?'—':'#'+(r+1)}
@@ -557,7 +576,7 @@ function penalizeTrust(t,amt,why){S.trust=Math.max(0,(S.trust==null?100:S.trust)
 function checkDropouts(){
   let changed=false;
   for(const t of S.myTests){
-    if(t.status!=='approved')continue;
+    if(t.status!=='approved'||isDemoTest(t))continue; // 示範幫測不扣信任分
     const last=t.lastActivity||t.start;
     if(!t.dropped&&Date.now()-last>=3*DAY&&Date.now()-t.start<14*DAY){
       t.dropped=true;changed=true;
@@ -585,7 +604,8 @@ function render(){
   updateCloudLabel();
   const dropped=S.myTests.filter(t=>t.dropped);
   document.getElementById('rematchBox').innerHTML=dropped.length?`<div class="notice">${T('dropped')}（${dropped.map(t=>esc(t.name)).join('、')}）</div>`:'';
-  document.getElementById('hallList').innerHTML=ranked().map((a,i)=>{
+  const hallApps=ranked();
+  document.getElementById('hallList').innerHTML=hallApps.length?hallApps.map((a,i)=>{
     const t=S.myTests.find(x=>x.appId===a.id&&!x.dropped),lack=Math.max(0,seatsOf(a)-a.have);
     let btn='';
     if(!a.mine){
@@ -596,11 +616,14 @@ function render(){
     }
     const reportBtn=a.mine?'':`<button class="ghost full" style="margin-top:8px" onclick="openReport('${a.id}')">${T('report')}${reportCount(a.id)?' ('+reportCount(a.id)+'/3)':''}</button>`;
     return `<div class="card"><div class="row"><div class="rank">#${i+1}</div><div class="grow">
-    <h3>${esc(a.name)} ${a.mine?`<span class="pill ok">${T('mine')}</span>`:''}${a.demo?`<span class="pill grey">${T('demo')}</span>`:''}${a.boostUntil&&a.boostUntil>Date.now()?'<span class="pill gold">⚡</span>':''}</h3>
+    <h3>${esc(a.name)} ${a.mine?`<span class="pill ok">${T('mine')}</span>`:''}${a.boostUntil&&a.boostUntil>Date.now()?'<span class="pill gold">⚡</span>':''}</h3>
     <div class="sub">${esc(a.desc||'Android closed test')}</div>
     <div><span class="pill">${coreReserveText(a)}</span><span class="pill ${lack?'warn':'ok'}">${lack?T('lack')+' '+lack:T('full')}</span><span class="pill">${T('credit')} ${a.credit}</span><span class="pill gold">${T('trust')} ${a.trust==null?100:a.trust}</span><span class="pill grey">${a.mode==='email'?'✉️ Email':'🔗 Link'}</span></div>
-    <div class="bar"><i style="width:${Math.min(100,a.have/seatsOf(a)*100)}%"></i></div></div></div>${btn}${reportBtn}</div>`}).join('');
-  document.getElementById('successWall').innerHTML=successSeed.map(c=>`<div class="card"><div class="badge">${c.done?'🏅':'⏳'}</div><h3>${esc(c.name)}</h3><div class="sub">${esc(c.info)}</div><span class="pill ${c.done?'ok':'warn'}">${c.done?T('successDone'):T('inProgress')}</span>${c.demo?`<span class="pill grey">${T('demo')}</span>`:''}</div>`).join('');
+    <div class="bar"><i style="width:${Math.min(100,a.have/seatsOf(a)*100)}%"></i></div></div></div>${btn}${reportBtn}</div>`}).join(''):`<div class="card"><h3>${T('emptyHall')}</h3><p class="sub">${T('emptyHallDesc')}</p><button class="full" onclick="switchTab('myapp')">${T('emptyHallBtn')}</button></div>`;
+  const realCases=remoteApps.filter(a=>a&&(a.completed===true||a.reviewStatus==='completed'));
+  document.getElementById('wallTitle').style.display=realCases.length?'':'none';
+  document.getElementById('successWall').style.display=realCases.length?'':'none';
+  document.getElementById('successWall').innerHTML=realCases.map(c=>`<div class="card"><div class="badge">🏅</div><h3>${esc(c.name)}</h3><div class="sub">${esc(c.caseInfo||T('successDone'))}</div><span class="pill ok">${T('successDone')}</span></div>`).join('');
   // my tests
   const nb=document.getElementById('btnNotify');
   nb.textContent=('Notification' in window&&Notification.permission==='granted')?T('notifyOn'):T('notifyBtn');
@@ -641,7 +664,6 @@ function render(){
     ${deviceAccounts().length>1?`<span class="pill bad">${T('deviceFlag')}</span>`:''}</div>
     <div class="bar"><i style="width:${Math.min(100,a.have/seatsOf(a)*100)}%"></i></div>
     <p class="sub">${a.mode==='email'?T('emailMode'):'Group: '+esc(a.group||'—')+'<br>Opt-in: '+esc(a.optin||'—')}</p>
-    <button class="ghost" onclick="simulateJoin()">${T('simulate')}</button>
     <button class="ghost" onclick="removeMyApp()">${T('remove')}</button></div>
     <div class="card"><h3>${T('consoleTitle')}</h3><p class="sub">${T('consoleDesc')}</p>
     <div class="consoleGrid"><div><b id="platCount">${plat}</b><span>${T('platformCount')}</span></div><div><b id="consCount">${cons}</b><span>${T('consoleCount')}</span></div><div><b>${diff>0?'+':''}${diff}</b><span>${T('diffCount')}</span></div></div>
@@ -667,7 +689,7 @@ function render(){
 function renderDisputes(){
   const box=document.getElementById('disputeBox');if(!box)return;
   const disputes=pool.filter(p=>p.status==='disputed');
-  box.innerHTML=disputes.length?disputes.map(p=>`<div class="card" style="box-shadow:none"><h3>${esc(p.appName)} ${p.demo?`<span class="pill grey">${T('demo')}</span>`:''}</h3>
+  box.innerHTML=disputes.length?disputes.map(p=>`<div class="card" style="box-shadow:none"><h3>${esc(p.appName)}</h3>
   <div class="sub">${T('submitter')}：${esc(p.submitter)}<br>${T('note')}：${esc(p.note||'')}<br>${T('devLayer')}：${p.devStatus==='approved'?'✅':p.devStatus==='rejected'?'🚫':'⏳'} ${esc(p.devReason||'')}</div>
   ${p.shot?`<img class="proofImg" src="${p.shot}" alt="proof">`:''}
   <div class="btnrow"><button class="okbtn" onclick="adminResolve('${p.id}',true)">${T('real')}</button><button class="danger" onclick="adminResolve('${p.id}',false)">${T('fake')}</button></div></div>`).join('')
@@ -678,15 +700,13 @@ function platformQueue(){
   const out=[];const seen=new Set();
   const push=(a,owner)=>{if(a&&!seen.has(a.id)&&(a.reviewStatus==='pending'||a.reviewStatus==='delisted'||reportCount(a.id)>=3)){seen.add(a.id);out.push({a,owner})}};
   if(S.myApp)push(S.myApp,session);
-  for(const email of Object.keys(accounts)){const d=norm(accounts[email].data);push(d.myApp,email)}
-  for(const a of S.apps)if(reportCount(a.id)>=3)push(a,a.owner);
   for(const a of remoteApps)push(a,a.owner);
   return out;
 }
 function renderPlatformReview(){
   const box=document.getElementById('platformReviewBox');if(!box)return;
   const q=platformQueue();
-  box.innerHTML=q.length?q.map(({a,owner})=>`<div class="testerRow"><h3>${esc(a.name)} ${a.demo?`<span class="pill grey">${T('demo')}</span>`:''}
+  box.innerHTML=q.length?q.map(({a,owner})=>`<div class="testerRow"><h3>${esc(a.name)} 
   <span class="pill ${a.reviewStatus==='delisted'||reportCount(a.id)>=3?'bad':'warn'}">${a.reviewStatus==='delisted'||reportCount(a.id)>=3?T('delisted'):T('reviewPending')}</span></h3>
   <div class="sub">${T('submitter')}：${esc(owner||a.owner||'')}<br>
   Group：<a href="${esc(a.group||'#')}" target="_blank" rel="noopener">${esc(a.group||'—')}</a><br>
@@ -698,7 +718,6 @@ function renderPlatformReview(){
 }
 function findListing(id){
   if(S.myApp&&S.myApp.id===id)return S.myApp;
-  for(const email of Object.keys(accounts)){const d=norm(accounts[email].data);if(d.myApp&&d.myApp.id===id)return d.myApp}
   return remoteApps.find(a=>a.id===id)||S.apps.find(a=>a.id===id)||null;
 }
 window.platformApprove=async id=>{
@@ -740,7 +759,7 @@ document.getElementById('btnConfirmReport').onclick=()=>{
   saveReports();
   const a=findListing(reportId);
   if(reportCount(reportId)>=3&&a){a.reviewStatus='delisted';localStorage.setItem(AKEY,JSON.stringify(accounts))}
-  document.getElementById('reportModal').className='modal';save();cloudSync({notify:true});render();
+  document.getElementById('reportModal').className='modal';save();cloudSync({notify:!isDemoAppId(reportId)});render();
   toast(reportCount(reportId)>=3?'🚫 '+T('delisted'):'✓ '+T('report')+' '+reportCount(reportId)+'/3');
 };
 function ownerAppOf(p){
@@ -772,7 +791,7 @@ function reconcileProof(p){
         const amt=p.stage==='day14'?10:(recip?5:10);
         const today=new Date().toDateString();const used=(sd.creditLog||[]).filter(l=>l.day===today).reduce((x,l)=>x+l.amt,0);
         const g=Math.max(0,Math.min(amt,20-used));sd.credit=(sd.credit||0)+g;
-        (sd.creditLog=sd.creditLog||[]).push({day:today,amt:g,why:'proof-approved-'+p.stage,at:Date.now()});
+        (sd.creditLog=sd.creditLog||[]).push({day:today,amt:g,why:'proof-approved-'+p.stage,appId:p.appId,demo:isDemoProof(p),at:Date.now()});
       }
       if(p.submitter===session)S=sd;
     }
@@ -795,7 +814,7 @@ window.devReview=(id,isReal)=>{
   p.devStatus=isReal?'approved':'rejected';p.devReason=reasonText;p.devReviewer=session;p.devReviewedAt=Date.now();
   delete p.adminVerdict;
   const r=reconcileProof(p);save();render();
-  if(cloudReady&&cloudUser&&!p.demo)cloudWrite('proofs',p.id,{...p,shot:(p.shot&&p.shot.length<700000)?p.shot:''}).then(()=>toast('☁️ 親審結果已同步雲端')).catch(e=>toast('❌ 親審未同步雲端：'+cloudErrZh(e)));
+  if(cloudReady&&cloudUser&&!isDemoProof(p))cloudWrite('proofs',p.id,{...p,shot:(p.shot&&p.shot.length<700000)?p.shot:''}).then(()=>toast('☁️ 親審結果已同步雲端')).catch(e=>toast('❌ 親審未同步雲端：'+cloudErrZh(e)));
   if(r.delta>0)toast('🎉 人數新增 +'+r.delta+'（'+esc(p.submitter)+'）');
   else toast(isReal?'✅ '+T('real'):'🚫 '+T('fake'));
 };
@@ -810,14 +829,14 @@ window.saveConsoleCount=()=>{
 window.disputeProof=id=>{
   const p=pool.find(x=>x.id===id);if(!p)return;
   p.status='disputed';savePool();render();toast(T('dispute'));
-  if(cloudReady&&cloudUser&&!p.demo)cloudWrite('proofs',p.id,{status:'disputed',submitter:p.submitter}).catch(e=>toast('❌ 爭議未同步雲端：'+cloudErrZh(e)));
+  if(cloudReady&&cloudUser&&!isDemoProof(p))cloudWrite('proofs',p.id,{status:'disputed',submitter:p.submitter}).catch(e=>toast('❌ 爭議未同步雲端：'+cloudErrZh(e)));
 };
 window.adminResolve=(id,isReal)=>{
   if(!isAdmin()){toast('✗ 只有管理員可以複審');return}
   const p=pool.find(x=>x.id===id);if(!p)return;
   p.adminVerdict=isReal?'approved':'rejected';
   const r=reconcileProof(p);save();render();
-  if(cloudReady&&cloudUser&&!p.demo)cloudWrite('proofs',p.id,{...p,shot:(p.shot&&p.shot.length<700000)?p.shot:''}).catch(e=>toast('❌ 複審未同步雲端：'+cloudErrZh(e)));
+  if(cloudReady&&cloudUser&&!isDemoProof(p))cloudWrite('proofs',p.id,{...p,shot:(p.shot&&p.shot.length<700000)?p.shot:''}).catch(e=>toast('❌ 複審未同步雲端：'+cloudErrZh(e)));
   toast(r.delta>0?'🎉 人數新增 +'+r.delta:(isReal?'✅':'🚫'));
 };
 /* ---------- join / proof submit ---------- */
@@ -827,7 +846,7 @@ window.openJoin=id=>{
   joinId=id;joinStage='day0';shotData='';shotHash='';
   const a=findApp(id);if(!a)return;
   document.getElementById('joinTitle').textContent=esc(a.name);
-  document.getElementById('joinSteps').innerHTML='⚠️ '+T('onlyPlay')+'<br>① Google Group '+(a.group?'<a href="'+esc(a.group)+'" target="_blank" rel="noopener">Group</a>':'（'+T('demo')+'）')+' ② Opt-in '+(a.optin?'<a href="'+esc(a.optin)+'" target="_blank" rel="noopener">Opt-in</a>':'（'+T('demo')+'）')+' ③ '+(lang==='en'?'Install, open, screenshot':'安裝、打開、截圖')+' ④ 14 '+(lang==='en'?'days':'天');
+  document.getElementById('joinSteps').innerHTML='⚠️ '+T('onlyPlay')+'<br>① Google Group '+(a.group?'<a href="'+esc(a.group)+'" target="_blank" rel="noopener">Group</a>' :'—')+' ② Opt-in '+(a.optin?'<a href="'+esc(a.optin)+'" target="_blank" rel="noopener">Opt-in</a>' :'—')+' ③ '+(lang==='en'?'Install, open, screenshot':'安裝、打開、截圖')+' ④ 14 '+(lang==='en'?'days':'天');
   document.getElementById('shotPrev').style.display='none';
   document.getElementById('joinNote').value='';
   document.getElementById('shotFile').value='';
@@ -859,21 +878,19 @@ document.getElementById('btnConfirmJoin').onclick=async()=>{
   if(joinStage==='day14'){
     const t=S.myTests.find(x=>x.appId===joinId);if(!t)return;
     const a=findApp(joinId);
-    pool.push(normProof({id:proofId,submitter:session,owner:(a&&a.owner)||t.owner||'',appId:joinId,appName:t.name,stage:'day14',note,shot:shotData.length<400000?shotData:'',shotHash,devStatus:'pending',status:'pending',createdAt:Date.now(),dupFlag:!!dup,deviceId}));
+    pool.push(normProof({id:proofId,submitter:session,owner:(a&&a.owner)||t.owner||'',appId:joinId,appName:t.name,stage:'day14',note,shot:shotData.length<400000?shotData:'',shotHash,devStatus:'pending',status:'pending',createdAt:Date.now(),dupFlag:!!dup,deviceId,demo:false}));
     t.day14ProofId=proofId;t.day14Status='pending';t.finalFeedback=note;t.finalShot=shotData.length<400000?shotData:'';
-    if(a&&a.demo){const pr=pool.find(x=>x.id===proofId);pr.devStatus='approved';pr.devReviewer='demo-auto';reconcileProof(pr)}
-    savePool();save();cloudSync({notify:true});document.getElementById('joinModal').className='modal';render();switchTab('mine');
+    savePool();save();cloudSync({notify:!isDemoAppId(joinId)});document.getElementById('joinModal').className='modal';render();switchTab('mine');
     toast(dup?T('dupShot'):T('finalPending'));return;
   }
   const a=findApp(joinId);if(!a)return;
-  pool.push(normProof({id:proofId,submitter:session,owner:a.owner||'',appId:a.id,appName:a.name,stage:'day0',note,shot:shotData.length<400000?shotData:'',shotHash,devStatus:'pending',status:'pending',createdAt:Date.now(),dupFlag:!!dup,deviceId}));
+  pool.push(normProof({id:proofId,submitter:session,owner:a.owner||'',appId:a.id,appName:a.name,stage:'day0',note,shot:shotData.length<400000?shotData:'',shotHash,devStatus:'pending',status:'pending',createdAt:Date.now(),dupFlag:!!dup,deviceId,demo:false}));
   savePool();
   const exist=S.myTests.find(t=>t.appId===a.id);
-  const rec={appId:a.id,owner:a.owner||'',name:a.name,start:Date.now(),lastActivity:Date.now(),note,shot:shotData.length<400000?shotData:'',checkins:[],status:'pending',day0Status:'pending',day14Status:'missing',devStatus:'pending',proofId,day0ProofId:proofId,dropped:false};
+  const rec={appId:a.id,owner:a.owner||'',demo:false,name:a.name,start:Date.now(),lastActivity:Date.now(),note,shot:shotData.length<400000?shotData:'',checkins:[],status:'pending',day0Status:'pending',day14Status:'missing',devStatus:'pending',proofId,day0ProofId:proofId,dropped:false};
   if(exist)Object.assign(exist,rec);else S.myTests.push(rec);
-  if(a.demo){const pr=pool.find(x=>x.id===proofId);pr.devStatus='approved';pr.devReviewer='demo-auto';a.have=Math.min(seatsOf(a),a.have+1);reconcileProof(pr)}
   save();cloudSync({notify:true});document.getElementById('joinModal').className='modal';render();switchTab('mine');
-  toast(dup?T('dupShot'):a.demo?'✅ '+T('approved'):T('waitingDev'));
+  toast(dup?T('dupShot'):T('waitingDev'));
 };
 window.checkin=id=>{
   if(!requireLogin(T('loginBtn')))return;
@@ -881,7 +898,7 @@ window.checkin=id=>{
   const today=new Date().toDateString();
   if(t.checkins.includes(today)){toast(T('checked'));return}
   t.checkins.push(today);t.lastActivity=Date.now();
-  const g=grantCredit(2,'checkin');save();render();toast('✓ +'+g);
+  const g=isDemoTest(t)?0:grantCredit(2,'checkin');save();render();toast(g?'✓ +'+g:'✓');
 };
 document.getElementById('btnNotify').onclick=async()=>{
   if(!('Notification' in window)){toast('Notification API ✗');return}
@@ -904,7 +921,6 @@ document.getElementById('btnRegister').onclick=async()=>{
   if(r.ok)toast('☁️ 登記已送出雲端，等待平台審核');
   else if(r.reason==='no-cloud-user')toast('⚠️ 登記已存本機，請完成 Google 登入後自動上傳');
 };
-window.simulateJoin=()=>{if(S.myApp&&S.myApp.have<seatsOf(S.myApp)){S.myApp.have++;S.myApp.consoleHave=(S.myApp.consoleHave==null?S.myApp.have:S.myApp.consoleHave+1);save();render();toast('🎉 人數新增 +1')}};
 window.removeMyApp=()=>{S.myApp=null;save();render()};
 /* ---------- paid boost (manual) ---------- */
 function boostText(){
