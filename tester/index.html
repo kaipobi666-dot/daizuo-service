@@ -93,6 +93,7 @@ nav button b{display:block;font-size:20px;line-height:1.15}nav button.on{color:v
 <div id="myTests"></div>
 </section>
 <section class="tab" id="tab-myapp">
+<div id="linkBox"></div>
 <div id="myAppBox"></div>
 <div class="card" id="adminDisputeCard" style="display:none"><h3 data-i18n="adminTitle">🛡️ 管理員複審（爭議處理）</h3>
 <p class="sub" data-i18n="adminDesc">開發者親審有爭議時由管理員複審。</p>
@@ -148,6 +149,7 @@ nav button b{display:block;font-size:20px;line-height:1.15}nav button.on{color:v
 <div class="loginCard">
 <button class="googleBtn" id="btnGoogle"><span class="g">G</span><span data-i18n="googleLogin">使用 Google 帳號登入</span></button>
 <p class="sub" id="googleNote" style="margin:8px 0 0"></p>
+<p class="notice" id="loginLinkNote" style="margin:10px 0 0"></p>
 <div class="or" data-i18n="orEmail">或用信箱密碼</div>
 <h2 id="loginTitle">登入</h2>
 <div class="seg"><button id="segLogin" class="on" data-i18n="login">登入</button><button id="segRegister" data-i18n="register">註冊</button></div>
@@ -210,6 +212,7 @@ remindDesc:'每日簽到追蹤 14 天；2 天未簽到警告、3 天未簽到標
 notifyBtn:'開啟本機提醒通知',notifyOn:'✓ 本機提醒已開啟（非伺服器推播）',
 googleOff:'Google 登入需雲端後端（Firebase Auth）啟用後可用，目前為本機模式，請用信箱密碼或訪客瀏覽。',
 googleOn:'一鍵登入，不用記密碼（測試者本來就有 Google 帳號）。',
+googleAlreadyNote:'⚠️ 已用 Google 登入過？請勿用同信箱註冊，會變兩個帳號、資料不互通。請直接 Google 登入，登入後到「我的 App」綁定信箱密碼，之後兩種方式登入同一帳號。',
 loginLocal:'目前為本機帳號，資料只存這台裝置，密碼只存雜湊。雲端後端啟用後改 Firebase Auth 同步。',
 emailMode:'信箱模式：測試者申請後，你把他的信箱加進 Play Console 測試名單（信箱只在 App 內給雙方，不公開、不私訊）。',
 successDone:'完成 12 人＋14 天',inProgress:'進行中（尚未完成）',
@@ -252,6 +255,7 @@ remindDesc:'Daily check-in for 14 days; 2 missed days = warning, 3 = dropout + a
 notifyBtn:'Enable local reminder notifications',notifyOn:'✓ Local reminders on (not server push)',
 googleOff:'Google sign-in needs the cloud backend (Firebase Auth). Local mode for now — use email/password or browse as guest.',
 googleOn:'One-tap sign-in, no password to remember.',
+googleAlreadyNote:'⚠️ Already signed in with Google before? Do not register again with the same email — that creates a second account. Sign in with Google, then link an email password under My App so both methods use one account.',
 loginLocal:'Local account for now; data stays on this device, password stored hashed only. Firebase Auth sync when cloud is enabled.',
 emailMode:'Email mode: after a tester applies, add their email to your Play Console tester list (emails shared in-app only, never public, no DMs).',
 successDone:'Completed 12 testers + 14 days',inProgress:'In progress (not completed)',
@@ -288,6 +292,7 @@ function applyLang(){
   document.getElementById('remindDesc').textContent=T('remindDesc');
   document.getElementById('serviceBox').innerHTML=T('serviceHtml');
   document.getElementById('googleNote').textContent=cloudReady?T('googleOn'):T('googleOff');
+  document.getElementById('loginLinkNote').textContent=T('googleAlreadyNote');
   document.getElementById('loginNote').textContent=T('loginLocal');
   setLoginMode(loginMode);render();
 }
@@ -553,10 +558,14 @@ function authErrZh(e){
    'auth/cancelled-popup-request':'登入已取消，請再試一次',
    'auth/network-request-failed':'網路連不上，請檢查連線後再試',
    'auth/unauthorized-domain':'這個網域尚未授權登入，請聯絡管理員',
-   'auth/invalid-credential':'帳號或密碼不正確',
+   'auth/invalid-credential':'帳號或密碼不正確。若曾用 Google 登入，請改按上方 Google 登入',
    'auth/wrong-password':'密碼不正確',
    'auth/user-not-found':'查無此帳號，請先註冊',
-   'auth/email-already-in-use':'此信箱已註冊，請直接登入',
+   'auth/email-already-in-use':'此信箱已存在（可能已用 Google 登入）。請改按上方 Google 登入；登入後到「我的 App」綁定信箱密碼，兩種方式就是同一帳號',
+   'auth/credential-already-in-use':'這個登入方式已綁在另一個帳號，無法重複綁定',
+   'auth/provider-already-linked':'這個登入方式已經綁好了',
+   'auth/account-exists-with-different-credential':'此信箱已用另一種方式註冊，請改用原本的方式登入（Google 或信箱密碼），登入後到「我的 App」綁定另一種',
+   'auth/requires-recent-login':'為了安全，請登出重新登入後再綁定',
    'auth/weak-password':'密碼太弱，至少 6 個字元',
    'auth/invalid-email':'信箱格式不正確',
    'auth/too-many-requests':'嘗試太多次，請稍後再試',
@@ -630,11 +639,16 @@ document.getElementById('btnLoginSubmit').onclick=async()=>{
       else await fb.authMod.signInWithEmailAndPassword(fb.auth,email,pass);
       if(!accounts[email])accounts[email]={hash:'firebase',data:freshData(),createdAt:Date.now(),deviceId};
       enterSession(email);return;
-    }catch(e){err.textContent=authErrZh(e);return}
+    }catch(e){
+      if(loginMode==='register'&&e&&e.code==='auth/email-already-in-use'){
+        setLoginMode('login');err.textContent=authErrZh(e);
+        document.getElementById('btnGoogle').scrollIntoView({block:'center'});
+      }else err.textContent=authErrZh(e);
+      return}
   }
   const hash='sha256:'+await sha(email+'|'+pass+'|tester-platform');
   if(loginMode==='register'){
-    if(accounts[email]){err.textContent=lang==='en'?'Already registered, log in':'已註冊，請登入';return}
+    if(accounts[email]){setLoginMode('login');err.textContent=lang==='en'?'Email already exists. If you used Google before, sign in with Google above, then link a password under My App.':'此信箱已存在。若曾用 Google 登入，請改按上方 Google 登入，登入後到「我的 App」綁定信箱密碼。';return}
     accounts[email]={hash,data:freshData(),createdAt:Date.now(),deviceId};
     localStorage.setItem(AKEY,JSON.stringify(accounts));
     enterSession(email);toast(lang==='en'?'Registered (local account)':'註冊成功（本機帳號）');
@@ -650,6 +664,63 @@ document.getElementById('btnAcct').onclick=()=>{
   if(isGuest()){setLoginMode('login');showLogin();return}
   save();if(cloudReady&&cloudUser)fb.authMod.signOut(fb.auth).catch(()=>{});
   session='';localStorage.removeItem(SKEY);S=freshData();render();switchTab('hall');setLoginMode('login');showLogin();
+};
+/* ---------- 帳號連結：Google 綁信箱密碼 / 信箱綁 Google，同一 uid 資料互通 ---------- */
+function providerIds(){return (cloudUser&&cloudUser.providerData?cloudUser.providerData:[]).map(p=>p.providerId)}
+let _linkSig='';
+function renderLinkBox(){
+  const box=document.getElementById('linkBox');if(!box)return;
+  const ids=providerIds();
+  const sig=[session,cloudReady?1:0,cloudUser?cloudUser.uid:'',ids.join(','),lang].join('|');
+  if(sig===_linkSig&&box.innerHTML)return; // 輸入密碼中不被 render 洗掉
+  _linkSig=sig;
+  const en=lang==='en';
+  if(isGuest()){box.innerHTML='';return}
+  if(!cloudReady||!cloudUser){
+    box.innerHTML=`<div class="card"><h3>🔗 ${en?'Link sign-in methods':'綁定登入方式'}</h3><p class="sub">${en?'Linking needs cloud sign-in. Sign in with Google or email/password first.':'綁定需要雲端登入。請先用 Google 或信箱密碼登入，再回來綁定另一種方式，同一帳號資料互通。'}</p></div>`;return}
+  const hasGoogle=ids.includes('google.com'),hasPass=ids.includes('password');
+  const status=`<div><span class="pill ${hasGoogle?'ok':'grey'}">${hasGoogle?'✓':'○'} Google</span><span class="pill ${hasPass?'ok':'grey'}">${hasPass?'✓':'○'} ${en?'Email password':'信箱密碼'}</span></div>`;
+  let body='';
+  if(hasGoogle&&hasPass)body=`<p class="sub">✅ ${en?'Both methods linked — either one signs into the same account.':'兩種方式都綁好了，任一種登入都是同一帳號、同一份資料。'}</p>`;
+  else if(hasGoogle)body=`<p class="sub">${en?'Set a password for this email so you can also sign in without Google.':'幫這個信箱設一組密碼，之後不用 Google 也能用信箱密碼登入同一帳號。'}</p>
+    <label>${en?'New password':'設定密碼'}</label><input id="linkPass" type="password" autocomplete="new-password" placeholder="${en?'At least 6 characters':'至少 6 個字元'}">
+    <p></p><button class="full" id="btnLinkEmail" onclick="linkEmailPassword()">${en?'Link email password':'綁定信箱密碼'}</button>`;
+  else if(hasPass)body=`<p class="sub">${en?'Link Google so one-tap sign-in uses this same account.':'綁定 Google，之後一鍵登入就是這個帳號，不會變兩個。'}</p>
+    <button class="googleBtn" id="btnLinkGoogle" onclick="linkGoogle()"><span class="g">G</span><span>${en?'Link Google account':'綁定 Google 帳號'}</span></button>`;
+  else body=`<p class="sub">${en?'No sign-in method detected. Re-login and try again.':'偵測不到登入方式，請重新登入再試。'}</p>`;
+  box.innerHTML=`<div class="card"><h3>🔗 ${en?'Link sign-in methods':'綁定登入方式（同一帳號）'}</h3>${status}${body}<div class="loginErr" id="linkErr"></div></div>`;
+}
+function linkDone(result){
+  if(result&&result.user)cloudUser=result.user;
+  _linkSig='';render();
+  toast(lang==='en'?'✅ Linked — both methods now use this account':'✅ 綁定成功，兩種方式登入同一帳號');
+  cloudSync();
+}
+window.linkEmailPassword=async()=>{
+  const err=document.getElementById('linkErr'),pass=(document.getElementById('linkPass')||{}).value||'';
+  if(!cloudReady||!cloudUser){if(err)err.textContent='尚未完成雲端登入，請重新登入';return}
+  if(pass.length<6){if(err)err.textContent=lang==='en'?'Password ≥ 6':'密碼至少 6 個字元';return}
+  const btn=document.getElementById('btnLinkEmail');if(btn)btn.disabled=true;
+  try{
+    const cred=fb.authMod.EmailAuthProvider.credential(cloudUser.email||session,pass);
+    const r=await fb.authMod.linkWithCredential(cloudUser,cred);
+    linkDone(r);
+  }catch(e){if(err)err.textContent=authErrZh(e);if(btn)btn.disabled=false}
+};
+window.linkGoogle=async()=>{
+  const err=document.getElementById('linkErr');
+  if(!cloudReady||!cloudUser){if(err)err.textContent='尚未完成雲端登入，請重新登入';return}
+  const btn=document.getElementById('btnLinkGoogle');if(btn)btn.disabled=true;
+  try{
+    const provider=new fb.authMod.GoogleAuthProvider();
+    if(provider.setCustomParameters)provider.setCustomParameters({prompt:'select_account'});
+    const r=await fb.authMod.linkWithPopup(cloudUser,provider);
+    linkDone(r);
+  }catch(e){
+    const c=(e&&e.code)||'';
+    if(err)err.textContent=(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment')
+      ?'Google 綁定彈窗被擋下了。請允許彈出式視窗後再試，或改用 Safari/Chrome 開啟本頁。':authErrZh(e);
+    if(btn)btn.disabled=false}
 };
 /* ---------- hall / ranking ---------- */
 function helpedApproved(){return S.myTests.some(t=>t.status==='approved'&&!isDemoTest(t))}
@@ -811,7 +882,7 @@ function render(){
     ${t.status==='approved'&&left>0&&!t.dropped?`<button class="ghost full" onclick="checkin('${t.appId}')">${t.checkins&&t.checkins.includes(new Date().toDateString())?T('checked'):T('checkin')}</button>`:''}
     </div>`}).join('')
     :`<div class="card"><h3>${T('noTests')}</h3><p class="sub">${T('noTestsDesc')}</p></div>`);
-  renderDisputes();
+  renderDisputes();renderLinkBox();
   // my app + developer review (final judge) + console count check
   const box=document.getElementById('myAppBox');
   if(S.myApp){const a=S.myApp,lack=Math.max(0,seatsOf(a)-a.have),plat=platformApprovedCount(a.id),cons=a.consoleHave==null?a.have:a.consoleHave,diff=cons-plat;
