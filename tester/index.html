@@ -90,6 +90,8 @@ nav button b{display:block;font-size:20px;line-height:1.15}nav button.on{color:v
 <div class="card"><h3 data-i18n="remindTitle">🔔 掉隊提醒</h3>
 <p class="sub" id="remindDesc"></p>
 <button class="ghost full" id="btnNotify"></button></div>
+<div id="checkinBox"></div>
+<div id="volunteerBox"></div>
 <div id="myTests"></div>
 </section>
 <section class="tab" id="tab-myapp">
@@ -101,6 +103,9 @@ nav button b{display:block;font-size:20px;line-height:1.15}nav button.on{color:v
 <div class="card" id="adminPlatformCard" style="display:none"><h3 data-i18n="platformReview">🛡️ 平台審核（管理員）</h3>
 <p class="sub" data-i18n="platformReviewDesc">點開連結確認可達才核准曝光。</p>
 <div id="platformReviewBox"></div></div>
+<div class="card" id="adminErrorCard" style="display:none"><h3>🐞 錯誤日誌（管理員）</h3>
+<p class="sub">同步／登入／寫入失敗自動記錄（時間、帳號、操作、原因、裝置）。修好後按「標記已修」，用戶端只看到中文提示。</p>
+<div id="errorLogBox"></div></div>
 <div class="card">
 <h3 data-i18n="regTitle">🚀 登記我的 Android App</h3>
 <p class="sub" data-i18n="regDesc">只收 Google Play 封閉測試（Android）。登記後先幫測別人並通過開發者親審，才會出現在媒合大廳。全程 App 內媒合，不私訊。</p>
@@ -134,6 +139,39 @@ nav button b{display:block;font-size:20px;line-height:1.15}nav button.on{color:v
 <p></p><button class="full" id="btnBoost" data-i18n="btnBoost">送出申請（開啟信箱寄送）</button>
 <p></p><button class="full ghost" id="btnBoostCopy" data-i18n="btnBoostCopy">複製申請內容</button>
 <p class="sub" id="boostMsg"></p></div>
+<div class="card"><h3>🧰 免費上架工具</h3>
+<p class="sub">不用付費也能用：隱私權政策生成器＋上架教學。陪跑是人工代管，工具自己動手免費。</p></div>
+<div class="card"><h3>🔒 隱私權政策生成器</h3>
+<p class="sub">填 App 名稱、開發者、聯絡信箱，產生中英政策文字，複製後自己託管成公開網址（GitHub Pages／Google Sites 皆可），再貼到 Play Console「隱私權政策」欄位。這是範本，不是法律意見；有蒐集個資請依實際情況修改。</p>
+<label>App 名稱 *</label><input id="ppApp" placeholder="例：啵啵舒壓館-擠粉刺痘痘">
+<label>開發者／工作室名稱 *</label><input id="ppDev" placeholder="例：凱波工作室">
+<label>聯絡信箱 *</label><input id="ppEmail" type="email" placeholder="you@example.com">
+<label>資料蒐集（勾選實際情況）</label>
+<div class="sub">
+<label style="font-weight:400"><input type="checkbox" id="ppAcct" style="width:auto"> 有帳號登入（蒐集信箱）</label>
+<label style="font-weight:400"><input type="checkbox" id="ppAds" style="width:auto"> 有廣告（AdMob 等廣告 SDK）</label>
+<label style="font-weight:400"><input type="checkbox" id="ppAnalytics" style="width:auto"> 有分析工具（Firebase Analytics 等）</label>
+<label style="font-weight:400"><input type="checkbox" id="ppIap" style="width:auto"> 有內購（Google Play 結帳）</label>
+</div>
+<p></p><button class="full" onclick="genPrivacy()">產生隱私權政策</button>
+<label>產生的政策文字（可直接複製）</label>
+<textarea id="ppOut" rows="12" placeholder="按上方按鈕產生…"></textarea>
+<p></p><button class="full ghost" onclick="copyPrivacy()">📋 複製政策文字</button>
+<p class="sub" id="ppMsg"></p></div>
+<div class="card"><h3>📚 上架教學（免費）</h3>
+<details><summary><b>1. 封測門檻：12 人 × 連續 14 天</b></summary>
+<p class="sub">新個人開發者帳號要申請正式版（production access），Google 要求封閉測試至少 <b>12 位測試者 opt-in 並連續 14 天</b>。湊人期不算天數，湊滿那天才開始算；中途掉到 12 人以下要補人。建議湊 14 人（核心 12＋預備 2）防掉隊。總時程約 3–5 週，先講清楚不騙人。本平台循環：登記→平台審核→72 小時免測曝光→幫測別人維持曝光→開發者親審截圖→14 天雙截圖完成。</p></details>
+<details><summary><b>2. 每日簽到與掉隊規則</b></summary>
+<p class="sub">幫測者每天打開 App 簽到 +2 信用，連續天數公開顯示。2 天未簽到警告、3 天未簽到標記掉隊並自動補媒合，信任分 -20。開發者看得到誰可靠，信用越高大廳排名越前。</p></details>
+<details><summary><b>3. 回饋怎麼寫才有用</b></summary>
+<p class="sub">第 0 天安裝截圖＋一句真實心得；第 14 天截圖＋文字回饋（bug／好用／想改）。Google 申請問卷會問測試者回饋了什麼、你改了什麼——真實回饋紀錄就是答案素材，不要造假。</p></details>
+<details><summary><b>4. 隱私權政策</b></summary>
+<p class="sub">Play Console 要求公開可達的隱私權政策網址，內容要寫：蒐集什麼資料、用途、第三方 SDK（廣告／分析）、刪除方式、聯絡信箱。用上方生成器產生文字，自己託管成網址再貼上。政策內容必須與 App 實際行為一致。</p></details>
+<details><summary><b>5. Data safety（資料安全）申報</b></summary>
+<p class="sub">在 Play Console「應用程式內容→資料安全」逐項申報：蒐集／分享哪些資料（信箱、裝置 ID、廣告 ID…）、是否加密傳輸、使用者能否要求刪除。申報要跟隱私權政策、實際 SDK 一致，不一致會被退件。功能改了要同步改申報。</p></details>
+<details><summary><b>6. Production access 申請問卷</b></summary>
+<p class="sub">14 天滿後在 Play Console 申請正式版，問卷重點：如何招募測試者、測試者參與程度、收到什麼回饋、依回饋改了什麼、為什麼 App 已可正式上架。用平台的親審紀錄、簽到、回饋當證據據實填；不要買假測試者、不要評分交換，Google 查到會封號。</p></details>
+<p class="sub">卡關想找人陪跑：上方三方案（封測陪跑 NT$1,500／審核救援 NT$2,000／全套 NT$4,900），不保證湊滿或過審。</p></div>
 </section>
 </main>
 <nav>
@@ -312,8 +350,8 @@ let accounts={};try{accounts=JSON.parse(localStorage.getItem(AKEY))||{}}catch(e)
 // migrate v1 accounts
 try{const old=JSON.parse(localStorage.getItem('tester-accounts-v1'));if(old&&!Object.keys(accounts).length){accounts=old;}}catch(e){}
 let session=localStorage.getItem(SKEY)||'';
-function freshData(){return{apps:[],myApp:null,myTests:[],credit:0,trust:100,trustLog:[],creditLog:[],reviewsDone:[],pairReviews:{},flags:[]}}
-function norm(d){d=d||freshData();d.creditLog=d.creditLog||[];d.reviewsDone=d.reviewsDone||[];d.pairReviews=d.pairReviews||{};d.flags=d.flags||[];d.myTests=d.myTests||[];d.apps=(d.apps||[]).filter(a=>a&&!a.demo&&!DEMO_APP_IDS.has(a.id));d.myTests=d.myTests.filter(t=>!isDemoTest(t));if(d.trust==null)d.trust=100;d.trustLog=d.trustLog||[];
+function freshData(){return{apps:[],myApp:null,myTests:[],credit:0,trust:100,trustLog:[],creditLog:[],reviewsDone:[],pairReviews:{},flags:[],checkinLog:[],volunteer:false,volunteerAt:0}}
+function norm(d){d=d||freshData();d.checkinLog=d.checkinLog||[];d.volunteer=!!d.volunteer;d.creditLog=d.creditLog||[];d.reviewsDone=d.reviewsDone||[];d.pairReviews=d.pairReviews||{};d.flags=d.flags||[];d.myTests=d.myTests||[];d.apps=(d.apps||[]).filter(a=>a&&!a.demo&&!DEMO_APP_IDS.has(a.id));d.myTests=d.myTests.filter(t=>!isDemoTest(t));if(d.trust==null)d.trust=100;d.trustLog=d.trustLog||[];
   for(const t of d.myTests){t.day0Status=t.day0Status||t.status||'pending';t.day14Status=t.day14Status||'missing';t.day0ProofId=t.day0ProofId||t.proofId||''}
   if(d.myApp){if(!d.myApp.reviewStatus)d.myApp.reviewStatus='pending';
     // 核准被蓋回修復：pending 本身不是待上傳（可能已在雲端佇列等審核）。
@@ -403,6 +441,69 @@ function cloudErrZh(e){
   const m={'permission-denied':'雲端權限被拒（安全規則未發布或帳號權限不足）','unavailable':'雲端暫時連不上，請檢查網路後再試','unauthenticated':'尚未完成雲端登入，請重新 Google 登入','not-found':'雲端資料不存在','invalid-argument':'雲端資料格式不正確','resource-exhausted':'雲端免費額度已用完，請稍後再試','deadline-exceeded':'雲端同步逾時，請再試一次'};
   return (m[c]||'雲端同步失敗')+(c?'（'+c+'）':'');
 }
+
+/* ---------- 錯誤日誌：同步/登入/寫入失敗自動記錄 Firestore errorLogs，管理員後台分類+標記已修 ----------
+   用戶只看中文提示；日誌寫入失敗絕不遞迴記錄自己。未登入/雲端未就緒先存本機佇列，登入後補上傳。 */
+const EKEY='tester-error-logs-v1';
+let errorLogs=[];try{errorLogs=JSON.parse(localStorage.getItem(EKEY))||[]}catch(e){errorLogs=[]}
+let _errLast={};
+function saveErrorLogs(){try{localStorage.setItem(EKEY,JSON.stringify(errorLogs.slice(0,200)))}catch(e){}}
+function errCategoryZh(c){return{sync:'同步',login:'登入',write:'寫入',snapshot:'快照',runtime:'程式'}[c]||c}
+function logError(category,action,err){
+  try{
+    const code=(err&&err.code)||'';
+    const key=category+'|'+action+'|'+code;
+    if(Date.now()-(_errLast[key]||0)<60000)return null; // 同錯 60 秒內只記一筆，防洗版
+    _errLast[key]=Date.now();
+    const rec={id:'err-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+      category,action:String(action||'').slice(0,120),code,
+      message:String((err&&err.message)||err||'').slice(0,300),
+      zh:category==='login'?authErrZh(err):cloudErrZh(err),
+      by:(session&&session!=='guest'?session:'').toLowerCase(),
+      device:(navigator.userAgent||'').slice(0,160),deviceId,
+      page:location.pathname,at:Date.now(),fixed:false,cloudSynced:false};
+    errorLogs.unshift(rec);saveErrorLogs();
+    if(cloudReady&&cloudUser&&rec.by&&rec.by===(cloudUser.email||'').toLowerCase()){
+      cloudWrite('errorLogs',rec.id,{...rec,cloudSynced:true})
+        .then(()=>{rec.cloudSynced=true;saveErrorLogs()})
+        .catch(()=>{}); // 日誌自己寫失敗不遞迴
+    }
+    if(isAdmin())renderErrorLogs();
+    return rec;
+  }catch(e){return null}
+}
+async function flushErrorLogs(){
+  if(!cloudReady||!cloudUser)return;
+  for(const r of errorLogs){
+    if(r.cloudSynced||!r.by||r.by!==(cloudUser.email||'').toLowerCase())continue;
+    try{await cloudWrite('errorLogs',r.id,{...r,cloudSynced:true});r.cloudSynced=true}catch(e){}
+  }
+  saveErrorLogs();
+}
+let _errFilter='all';
+window.setErrFilter=c=>{_errFilter=c;renderErrorLogs()};
+window.markErrFixed=async id=>{
+  if(!isAdmin()){toast('✗ 只有管理員可以標記');return}
+  const r=errorLogs.find(x=>x.id===id);if(r){r.fixed=true;r.fixedAt=Date.now();saveErrorLogs()}
+  if(cloudReady&&cloudUser){try{await cloudWrite('errorLogs',id,{fixed:true,fixedAt:Date.now()});toast('✅ 已標記已修（已同步雲端）')}catch(e){toast('❌ 標記未同步：'+cloudErrZh(e))}}
+  else toast('✅ 已標記已修（本機）');
+  renderErrorLogs();
+};
+function renderErrorLogs(){
+  const box=document.getElementById('errorLogBox');if(!box||!isAdmin())return;
+  const cats=['all','sync','login','write','snapshot','runtime'];
+  const open=errorLogs.filter(r=>!r.fixed);
+  const list=errorLogs.filter(r=>_errFilter==='all'||r.category===_errFilter).slice(0,50);
+  box.innerHTML=`<div>${cats.map(c=>`<button class="ghost" style="padding:6px 11px;font-size:13px;margin:0 4px 6px 0;${_errFilter===c?'background:var(--blue2);color:#fff':''}" onclick="setErrFilter('${c}')">${c==='all'?'全部':errCategoryZh(c)} ${c==='all'?errorLogs.length:errorLogs.filter(r=>r.category===c).length}</button>`).join('')}</div>
+  <p class="sub">未修 ${open.length} 筆／共 ${errorLogs.length} 筆（顯示最近 50）</p>`
+  +(list.length?list.map(r=>`<div class="testerRow">
+    <h3><span class="pill ${r.fixed?'ok':'bad'}">${r.fixed?'✅ 已修':'🐞 未修'}</span><span class="pill warn">${esc(errCategoryZh(r.category))}</span>${esc(r.action)}${r.code?' <span class="pill grey">'+esc(r.code)+'</span>':''}</h3>
+    <div class="sub">${new Date(r.at).toLocaleString()}・帳號 ${esc(r.by||'（未登入）')}<br>原因：${esc(r.zh||r.message||'')}${r.message&&r.message!==r.zh?'<br>'+esc(r.message):''}<br>裝置：${esc((r.device||'').slice(0,90))}</div>
+    ${r.fixed?'':`<button class="okbtn" style="padding:8px 14px;font-size:14px" onclick="markErrFixed('${r.id}')">標記已修</button>`}
+  </div>`).join(''):'<p class="sub">這個分類目前沒有錯誤日誌。</p>');
+}
+window.addEventListener('error',e=>{if(e&&e.message)logError('runtime','window.onerror',e.error||e.message)});
+window.addEventListener('unhandledrejection',e=>{logError('runtime','unhandledrejection',e&&e.reason)});
 async function initCloud(){
   const cfg=window.TESTER_FIREBASE_CONFIG;
   if(!cfg||!cfg.apiKey){cloudReady=false;updateCloudLabel();return}
@@ -427,9 +528,17 @@ async function initCloud(){
         if(session!==u.email)enterSession(u.email);else{S=loadData();render()}
         // 本機資料登入後自動上傳（修：舊版登入後從不補同步，登記只留在本機）
         cloudSync(); // 背景自動同步：失敗只顯示小字狀態，不跳大提示
+        flushErrorLogs();
+        if(isAdmin()&&fb._errSub!==u.email){fb._errSub=u.email;
+          fb.fsMod.onSnapshot(fb.fsMod.collection(fb.db,'errorLogs'),snap=>{
+            snap.forEach(d=>{const r={id:d.id,...d.data()};const i=errorLogs.findIndex(x=>x.id===r.id);
+              if(i>=0)errorLogs[i]={...errorLogs[i],...r};else errorLogs.push(r)});
+            errorLogs.sort((a,b)=>(b.at||0)-(a.at||0));saveErrorLogs();renderErrorLogs();
+          },e=>console.warn('errorLogs sync',e&&e.code));
+        }
         if(fb.fsMod.query&&fb.fsMod.where&&fb._ntfEmail!==u.email){fb._ntfEmail=u.email;
           const nq=fb.fsMod.query(fb.fsMod.collection(fb.db,'notifications'),fb.fsMod.where('to','==',u.email.toLowerCase()));
-          fb.fsMod.onSnapshot(nq,snap=>{snap.forEach(d=>{const n={id:d.id,...d.data()};const i=notifications.findIndex(x=>x.id===n.id);if(i>=0)notifications[i]={...notifications[i],...n};else notifications.unshift(n)});saveNotifications();updateBell()},e=>console.warn('notifications sync',e&&e.code));
+          fb.fsMod.onSnapshot(nq,snap=>{snap.forEach(d=>{const n={id:d.id,...d.data()};const i=notifications.findIndex(x=>x.id===n.id);if(i>=0)notifications[i]={...notifications[i],...n};else notifications.unshift(n)});saveNotifications();updateBell()},e=>{console.warn('notifications sync',e&&e.code);logError('snapshot','notifications snapshot',e)});
         }
       }
     });
@@ -442,7 +551,7 @@ async function initCloud(){
           }else{pool[i]={...local,...rp};if(!pool[i].shot&&keepShot)pool[i].shot=keepShot}}
         else pool.push(rp)});
       savePool();render();
-    },e=>console.warn('proofs sync',e&&e.code));
+    },e=>{console.warn('proofs sync',e&&e.code);logError('snapshot','proofs snapshot',e)});
     fsMod.onSnapshot(fsMod.collection(fb.db,'apps'),snap=>{
       appsSnapshotLoaded=true;
       remoteApps=[];snap.forEach(d=>{const a={...d.data()};a._docId=d.id;a.id=a.id||d.id;a.mine=(a.owner===session);remoteApps.push(a)});
@@ -468,18 +577,18 @@ async function initCloud(){
         scheduleCloudSync(); // 舊版卡本機、雲端還沒有的登記，快照確認後補上傳
       }
       render();
-    },e=>{console.warn('apps sync',e&&e.code);appsSnapshotLoaded=true;scheduleCloudSync()});
+    },e=>{console.warn('apps sync',e&&e.code);logError('snapshot','apps snapshot',e);appsSnapshotLoaded=true;scheduleCloudSync()});
     if(fb.fsMod.query&&fb.fsMod.where){
       const nq=fb.fsMod.query(fsMod.collection(fb.db,'notifications'),fb.fsMod.where('to','==',(session||'').toLowerCase()));
-      fsMod.onSnapshot(nq,snap=>{snap.forEach(d=>{const n={id:d.id,...d.data()};const i=notifications.findIndex(x=>x.id===n.id);if(i>=0)notifications[i]={...notifications[i],...n};else notifications.unshift(n)});saveNotifications();updateBell()},e=>console.warn('notifications sync',e&&e.code));
+      fsMod.onSnapshot(nq,snap=>{snap.forEach(d=>{const n={id:d.id,...d.data()};const i=notifications.findIndex(x=>x.id===n.id);if(i>=0)notifications[i]={...notifications[i],...n};else notifications.unshift(n)});saveNotifications();updateBell()},e=>{console.warn('notifications sync',e&&e.code);logError('snapshot','notifications snapshot',e)});
     }
     fsMod.onSnapshot(fsMod.collection(fb.db,'reports'),snap=>{
       snap.forEach(d=>{const r=d.data();if(!r.appId||!r.by)return;
         reports[r.appId]=reports[r.appId]||[];
         if(!reports[r.appId].some(x=>x.by===r.by))reports[r.appId].push({by:r.by,reason:r.reason,at:r.at})});
       saveReports();render();
-    },e=>console.warn('reports sync',e&&e.code));
-  }catch(e){cloudReady=false;console.warn('cloud init',e)}
+    },e=>{console.warn('reports sync',e&&e.code);logError('snapshot','reports snapshot',e)});
+  }catch(e){cloudReady=false;console.warn('cloud init',e);logError('sync','cloud init',e)}
   updateCloudLabel();applyLang();
 }
 function updateCloudLabel(){
@@ -514,9 +623,9 @@ async function cloudSync(opts){
   if(cloudSyncing){for(let i=0;i<50&&cloudSyncing;i++)await new Promise(r=>setTimeout(r,100));if(cloudSyncing){cloudPending=true;scheduleCloudSync();return{ok:false,reason:'busy'}}}
   cloudSyncing=true;cloudPending=false;
   const errors=[];
-  const tryWrite=async(col,id,data)=>{try{await cloudWrite(col,id,data);return true}catch(e){errors.push(col+':'+cloudErrZh(e));return false}};
+  const tryWrite=async(col,id,data)=>{try{await cloudWrite(col,id,data);return true}catch(e){errors.push(col+':'+cloudErrZh(e));logError(col==='apps'||col==='users'?'sync':'write','cloudSync:'+col,e);return false}};
   try{
-    await tryWrite('users',cloudUser.uid,{email:session,credit:realCredit(),trust:S.trust,deviceId,updatedAt:Date.now()});
+    await tryWrite('users',cloudUser.uid,{email:session,credit:realCredit(),trust:S.trust,deviceId,volunteer:!!S.volunteer,checkinStreak:checkinStreak(),lastCheckin:(S.checkinLog||[]).slice(-1)[0]||'',updatedAt:Date.now()});
     if(S.myApp&&!appsSnapshotLoaded){
       // 快照還沒到：不知道雲端是否已被管理員核准，禁止先寫登記（舊 bug：登入自動同步搶跑，
       // 把本機 pending 蓋回雲端 approved）。快照到達後 snapshot handler 會再排同步。
@@ -572,7 +681,7 @@ async function cloudSync(opts){
   persistLocal();
   if(errors.length){
     console.warn('cloudSync',errors);
-    if(opts.notify)toast('❌ '+errors[0]); // 只有用戶剛做的動作才跳大提示
+    if(opts.notify)toast('❌ '+errors[0]+'（已自動記錄錯誤日誌）'); // 只有用戶剛做的動作才跳大提示
     else setCloudStatus('☁️ 同步待重試'); // 背景同步失敗只顯示小字狀態
     return{ok:false,errors};
   }
@@ -641,7 +750,7 @@ document.getElementById('btnGoogle').onclick=async()=>{
       showLoginFallback('Google 登入彈窗被擋下了。請在 Safari 設定允許彈出式視窗後再按一次 Google 登入；若在 App 內建瀏覽器，請改用 Safari 開啟本頁。也可以直接用下方信箱密碼登入。');
     }else if(c==='auth/missing-initial-state'||c==='auth/web-storage-unsupported'||c==='auth/internal-error'){
       showLoginFallback(authErrZh(e));
-    }else err.textContent=authErrZh(e);
+    }else{logError('login','google popup',e);err.textContent=authErrZh(e)+'（已自動記錄錯誤日誌，管理員會查看）'}
   }finally{googleSigningIn=false;btn.disabled=false}
 };
 /* ---------- auth (local fallback) ---------- */
@@ -674,7 +783,7 @@ document.getElementById('btnLoginSubmit').onclick=async()=>{
       if(loginMode==='register'&&e&&e.code==='auth/email-already-in-use'){
         setLoginMode('login');err.textContent=authErrZh(e);
         document.getElementById('btnGoogle').scrollIntoView({block:'center'});
-      }else err.textContent=authErrZh(e);
+      }else{logError('login','email '+(loginMode==='register'?'register':'login'),e);err.textContent=authErrZh(e)+'（已自動記錄錯誤日誌，管理員會查看）'}
       return}
   }
   const hash='sha256:'+await sha(email+'|'+pass+'|tester-platform');
@@ -854,9 +963,11 @@ function checkAutoApprove(){
 function render(){
   checkDropouts();checkAutoApprove();updateBell();
   const adm=isAdmin();
-  const dc=document.getElementById('adminDisputeCard'),pc=document.getElementById('adminPlatformCard');
+  const dc=document.getElementById('adminDisputeCard'),pc=document.getElementById('adminPlatformCard'),ec=document.getElementById('adminErrorCard');
   if(dc)dc.style.display=adm?'':'none';
   if(pc)pc.style.display=adm?'':'none';
+  if(ec)ec.style.display=adm?'':'none';
+  renderCheckinVolunteer();if(adm)renderErrorLogs();
   document.getElementById('acctLabel').textContent=isGuest()?T('guestMode'):'👤 '+session;
   document.getElementById('btnAcct').textContent=isGuest()?T('loginBtn'):T('logout');
   document.getElementById('mCredit').textContent=S.credit;
@@ -1299,6 +1410,105 @@ document.getElementById('btnBoost').onclick=()=>{
 };
 document.getElementById('btnBoostCopy').onclick=async()=>{
   try{await navigator.clipboard.writeText(boostText());toast('✓')}catch(e){document.getElementById('boostMsg').textContent=boostText()}
+};
+
+/* ---------- 每日簽到（幫測者 +2 信用、連續天數）＋志工入口 ---------- */
+function todayStr(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function checkinStreak(){
+  const set=new Set(S.checkinLog||[]);let streak=0;const d=new Date();
+  if(!set.has(todayStr(d)))d.setDate(d.getDate()-1); // 今天還沒簽，連續從昨天算不斷
+  while(set.has(todayStr(d))){streak++;d.setDate(d.getDate()-1)}
+  return streak;
+}
+window.dailyCheckin=()=>{
+  if(!requireLogin(T('loginBtn')))return;
+  const today=todayStr();
+  if((S.checkinLog||[]).includes(today)){toast('✓ 今天已簽到，連續 '+checkinStreak()+' 天');return}
+  S.checkinLog.push(today);
+  // 同步標記進行中幫測今日簽到（防掉隊），信用只給一次 +2
+  const legacy=new Date().toDateString();
+  for(const t of S.myTests){if(t.status==='approved'&&!t.dropped){t.checkins=t.checkins||[];if(!t.checkins.includes(legacy))t.checkins.push(legacy);t.lastActivity=Date.now()}}
+  const g=grantCredit(2,'daily-checkin');
+  save();render();
+  toast('✅ 簽到成功 +'+g+' 信用・連續 '+checkinStreak()+' 天');
+};
+window.joinVolunteer=()=>{
+  if(!requireLogin('請先登入再加入志工'))return;
+  if(S.volunteer){switchTab('hall');return}
+  S.volunteer=true;S.volunteerAt=Date.now();
+  const g=grantCredit(5,'volunteer-join');
+  save();render();
+  toast('🙋 志工加入成功 +'+g+' 信用，去大廳幫測賺信用');
+  switchTab('hall');
+};
+window.leaveVolunteer=()=>{S.volunteer=false;save();render();toast('已退出志工身分（信用保留）')};
+function renderCheckinVolunteer(){
+  const cb=document.getElementById('checkinBox'),vb=document.getElementById('volunteerBox');
+  if(cb){
+    if(isGuest())cb.innerHTML=`<div class="card"><h3>📅 每日簽到</h3><p class="sub">登入後每日簽到 +2 信用，連續簽到公開顯示，幫測不掉隊。</p><button class="full" onclick="requireLogin('請先登入')">登入簽到</button></div>`;
+    else{
+      const today=todayStr(),done=(S.checkinLog||[]).includes(today),streak=checkinStreak();
+      const dots=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));const on=(S.checkinLog||[]).includes(todayStr(d));return `<span class="pill ${on?'ok':'grey'}">${on?'✓':'·'} ${d.getMonth()+1}/${d.getDate()}</span>`}).join('');
+      cb.innerHTML=`<div class="card"><h3>📅 每日簽到 <span class="pill gold">🔥 連續 ${streak} 天</span></h3>
+      <p class="sub">每日簽到 +2 信用（每日上限 20），同時標記進行中幫測今日已打開，防掉隊。累計簽到 ${(S.checkinLog||[]).length} 天。</p>
+      <div>${dots}</div>
+      <button class="full" ${done?'disabled':''} onclick="dailyCheckin()">${done?'✓ 今天已簽到（連續 '+streak+' 天）':'今日簽到 +2 信用'}</button></div>`;
+    }
+  }
+  if(vb){
+    if(isGuest())vb.innerHTML=`<div class="card"><h3>🙋 志工幫測（不用是開發者）</h3><p class="sub">沒有自己的 App 也能幫測：加入志工、下載封測 App、上傳截圖通過親審賺信用，擴大供給幫開發者湊滿 12 人。</p><button class="full ghost" onclick="requireLogin('請先登入再加入志工')">登入加入志工</button></div>`;
+    else if(S.volunteer)vb.innerHTML=`<div class="card"><h3>🙋 志工幫測中 <span class="pill ok">志工</span></h3><p class="sub">你是志工測試者：去大廳加入測試、每日簽到、14 天雙截圖完成 +30 信用。信用之後登記自己 App 時排名更前。</p><div class="btnrow"><button onclick="switchTab('hall')">去大廳幫測</button><button class="ghost" onclick="leaveVolunteer()">退出志工</button></div></div>`;
+    else vb.innerHTML=`<div class="card"><h3>🙋 志工幫測（不用是開發者）</h3><p class="sub">沒有自己的 App 也能幫測賺信用：加入志工 +5 信用，下載封測 App 上傳截圖、開發者親審通過 +10，完成 14 天 +30。</p><button class="full" onclick="joinVolunteer()">加入志工 +5 信用</button></div>`;
+  }
+}
+/* ---------- 隱私權政策生成器 ---------- */
+window.genPrivacy=()=>{
+  const app=document.getElementById('ppApp').value.trim(),dev=document.getElementById('ppDev').value.trim(),email=document.getElementById('ppEmail').value.trim();
+  const msg=document.getElementById('ppMsg');
+  if(!app||!dev||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){msg.textContent='請填 App 名稱、開發者名稱與正確聯絡信箱。';return}
+  const acct=document.getElementById('ppAcct').checked,ads=document.getElementById('ppAds').checked,ana=document.getElementById('ppAnalytics').checked,iap=document.getElementById('ppIap').checked;
+  const date=new Date().toISOString().slice(0,10);
+  const collect=[];if(acct)collect.push('帳號信箱（登入與同步）');if(ads)collect.push('廣告識別碼（廣告投放）');if(ana)collect.push('使用分析資料（改善功能）');if(iap)collect.push('購買紀錄（Google Play 結帳處理，本 App 不經手卡號）');
+  const collectTxt=collect.length?collect.join('、'):'本 App 不蒐集個人資料';
+  const third=[];if(ads)third.push('Google AdMob（廣告）');if(ana)third.push('Firebase Analytics（分析）');if(acct)third.push('Firebase Authentication（登入）');if(iap)third.push('Google Play Billing（內購）');
+  const txt=
+`隱私權政策 Privacy Policy
+App：${app}
+開發者：${dev}
+生效日期：${date}
+
+1. 蒐集的資料
+${collectTxt}。
+
+2. 資料用途
+僅用於提供 App 功能、維護服務與改善體驗，不出售個人資料。
+
+3. 第三方服務
+${third.length?third.join('、')+'。這些服務依其自身隱私權政策處理資料。':'無第三方資料分享。'}
+
+4. 資料刪除
+如需刪除帳號與相關資料，請寄信至 ${email}，我們將於合理期間內處理。
+
+5. 兒童隱私
+本 App 不以 13 歲以下兒童為對象，不刻意蒐集兒童個人資料。
+
+6. 政策變更
+本政策如有變更，將更新本頁面與生效日期。
+
+7. 聯絡方式
+${dev}：${email}
+
+---
+Privacy Policy (English summary)
+${app} by ${dev}, effective ${date}. Data collected: ${collect.length?collectTxt:'none'}. Used only to provide and improve the app; personal data is never sold. Third-party services: ${third.length?third.join(', '):'none'}. To request account/data deletion, email ${email}.`;
+  document.getElementById('ppOut').value=txt;
+  msg.textContent='✅ 已產生。複製後自己託管成公開網址，再貼到 Play Console 隱私權政策欄位；內容請依 App 實際情況核對。';
+};
+window.copyPrivacy=async()=>{
+  const out=document.getElementById('ppOut');
+  if(!out.value.trim()){document.getElementById('ppMsg').textContent='先按「產生隱私權政策」。';return}
+  try{await navigator.clipboard.writeText(out.value);toast('📋 已複製隱私權政策')}
+  catch(e){out.select();document.getElementById('ppMsg').textContent='已全選，請手動複製。'}
 };
 /* ---------- tabs / init ---------- */
 function switchTab(name){

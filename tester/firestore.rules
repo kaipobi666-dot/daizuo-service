@@ -1,6 +1,6 @@
 rules_version = '2';
 // 封測互助平台 Firestore 安全規則（獨立專案 kaibo-tester）
-// 集合：users/{uid}、apps/{uid}、tests/{uid_appId}、proofs/{proofId}、reports/{appId_email}、notifications/{id}
+// 集合：users/{uid}、apps/{uid}、tests/{uid_appId}、proofs/{proofId}、reports/{appId_email}、notifications/{id}、errorLogs/{id}
 // 管理員：kai.pobi666@gmail.com（平台審核核准/退回、爭議複審、恢復下架）
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -85,6 +85,16 @@ service cloud.firestore {
         || (signedIn() && resource.data.to == email()
             && request.resource.data.to == resource.data.to);
       allow delete: if isAdmin() || (signedIn() && resource.data.to == email());
+    }
+    // 錯誤日誌：登入者建立自己的錯誤（by=本人、fixed=false）；本人/管理員可讀；
+    // 只有管理員可標記已修（update）與刪除。用戶端只看中文提示，日誌給管理員修復。
+    match /errorLogs/{errorId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.by == email());
+      allow create: if signedIn()
+        && request.resource.data.by == email()
+        && request.resource.data.fixed == false;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
     }
   }
 }
