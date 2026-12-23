@@ -1,6 +1,6 @@
 rules_version = '2';
 // 封測互助平台 Firestore 安全規則（獨立專案 kaibo-tester）
-// 集合：users/{uid}、apps/{uid}、tests/{uid_appId}、proofs/{proofId}、reports/{appId_email}
+// 集合：users/{uid}、apps/{uid}、tests/{uid_appId}、proofs/{proofId}、reports/{appId_email}、notifications/{id}
 // 管理員：kai.pobi666@gmail.com（平台審核核准/退回、爭議複審、恢復下架）
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -52,6 +52,12 @@ service cloud.firestore {
               && request.resource.data.status in ['approved', 'rejected', 'pending'])
           || (resource.data.submitter == email()
               && request.resource.data.status == 'disputed')
+          // 48 小時親審逾時自動通過：提交者只能在期限後把 pending 改 approved 且標 autoApproved
+          || (resource.data.submitter == email()
+              && resource.data.status == 'pending'
+              && request.resource.data.status == 'approved'
+              && request.resource.data.autoApproved == true
+              && request.time.toMillis() > resource.data.createdAt + 172800000)
         );
       allow delete: if isAdmin();
     }
@@ -61,6 +67,18 @@ service cloud.firestore {
       allow create, update: if signedIn()
         && request.resource.data.by == email();
       allow delete: if isAdmin() || (signedIn() && resource.data.by == email());
+    }
+    // 通知（站內 + 信箱佇列）：寄件者建立（from=本人或 system 流程由觸發者寫入）；
+    // 收件者/管理員可讀；收件者標已讀，管理員/寄信後端更新 emailStatus
+    match /notifications/{notificationId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.to == email());
+      allow create: if signedIn()
+        && request.resource.data.from == email()
+        && request.resource.data.emailStatus == 'queued';
+      allow update: if isAdmin()
+        || (signedIn() && resource.data.to == email()
+            && request.resource.data.to == resource.data.to);
+      allow delete: if isAdmin() || (signedIn() && resource.data.to == email());
     }
   }
 }
