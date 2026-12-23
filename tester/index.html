@@ -441,7 +441,7 @@ async function cloudSync(opts){
   try{
     await tryWrite('users',cloudUser.uid,{email:session,credit:realCredit(),trust:S.trust,deviceId,updatedAt:Date.now()});
     if(S.myApp){
-      const payload={...S.myApp,credit:realCredit(),owner:session,ownerUid:cloudUser.uid,updatedAt:Date.now()};
+      const payload={...S.myApp,credit:realCredit(),owner:session,ownerUid:cloudUser.uid,exposed:isAdmin()||helpedApproved(),updatedAt:Date.now()};
       delete payload._docId;
       if(S.myApp.cloudSynced&&!isAdmin())delete payload.reviewStatus; // 審核狀態由管理員改，避免覆蓋核准結果
       await tryWrite('apps',cloudUser.uid,payload);
@@ -560,13 +560,17 @@ document.getElementById('btnAcct').onclick=()=>{
 };
 /* ---------- hall / ranking ---------- */
 function helpedApproved(){return S.myTests.some(t=>t.status==='approved'&&!isDemoTest(t))}
-function exposed(){return helpedApproved()&&S.myApp&&S.myApp.reviewStatus==='approved'&&reportCount(S.myApp.id)<3}
+function appExposed(a){if(!a||a.reviewStatus!=='approved'||reportCount(a.id)>=3)return false;
+  if(ADMIN_EMAILS.includes((a.owner||'').toLowerCase()))return true; // 管理員登記免先幫測門檻（平台第一筆真案例）
+  if(a.mine||(a.owner&&a.owner===session))return helpedApproved();
+  return a.exposed===true}
+function exposed(){return appExposed(S.myApp)}
 function findApp(id){
   return S.apps.find(x=>x.id===id)||(S.myApp&&S.myApp.id===id?S.myApp:null);
 }
 function ranked(){
   const seen=new Set();const list=[];
-  for(const a of S.apps.filter(a=>!a.mine&&a.reviewStatus==='approved'&&reportCount(a.id)<3)){if(!seen.has(a.id)){seen.add(a.id);list.push(a)}}
+  for(const a of S.apps.filter(a=>!a.mine&&appExposed(a))){if(!seen.has(a.id)){seen.add(a.id);list.push(a)}}
   if(S.myApp&&exposed())list.push(S.myApp);
   const boost=S.myTests.filter(t=>t.status==='approved'&&!isDemoTest(t)).length*8;
   return list.sort((a,b)=>(((b.boostUntil&&b.boostUntil>Date.now())?1e6:0)+(b.need-b.have)*10+b.credit+(b.mine?boost:0))-(((a.boostUntil&&a.boostUntil>Date.now())?1e6:0)+(a.need-a.have)*10+a.credit+(a.mine?boost:0)));
