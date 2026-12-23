@@ -26,8 +26,14 @@ service cloud.firestore {
             && request.resource.data.owner == resource.data.owner
             && (!('reviewStatus' in request.resource.data)
                 || request.resource.data.reviewStatus == resource.data.reviewStatus
-                // 本人重登記只能回到待審核（修：舊文件已核准時重登記 pending 被擋、管理員看不到）
-                || request.resource.data.reviewStatus == 'pending'));
+                // 本人重登記只能回到待審核；但已核准的文件，必須帶比核准時間新的
+                // reRegisterAt（真重登記意圖）才准回 pending，防止本機舊 pending
+                // 在重新整理自動同步時把管理員核准蓋回去（2026-12-23 雲歸事件）
+                || (request.resource.data.reviewStatus == 'pending'
+                    && (resource.data.reviewStatus != 'approved'
+                        || (('reRegisterAt' in request.resource.data)
+                            && (!('reviewedAt' in resource.data)
+                                || request.resource.data.reRegisterAt > resource.data.reviewedAt))))));
       allow delete: if isOwner(uid) || isAdmin();
     }
     // 幫測紀錄：本人可寫，登入者可讀

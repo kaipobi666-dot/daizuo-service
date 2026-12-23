@@ -315,7 +315,12 @@ let session=localStorage.getItem(SKEY)||'';
 function freshData(){return{apps:[],myApp:null,myTests:[],credit:0,trust:100,trustLog:[],creditLog:[],reviewsDone:[],pairReviews:{},flags:[]}}
 function norm(d){d=d||freshData();d.creditLog=d.creditLog||[];d.reviewsDone=d.reviewsDone||[];d.pairReviews=d.pairReviews||{};d.flags=d.flags||[];d.myTests=d.myTests||[];d.apps=(d.apps||[]).filter(a=>a&&!a.demo&&!DEMO_APP_IDS.has(a.id));d.myTests=d.myTests.filter(t=>!isDemoTest(t));if(d.trust==null)d.trust=100;d.trustLog=d.trustLog||[];
   for(const t of d.myTests){t.day0Status=t.day0Status||t.status||'pending';t.day14Status=t.day14Status||'missing';t.day0ProofId=t.day0ProofId||t.proofId||''}
-  if(d.myApp){if(!d.myApp.reviewStatus)d.myApp.reviewStatus='pending';if(d.myApp.reviewStatus==='pending')d.myApp.pendingUpload=true;if(d.myApp.consoleHave==null)d.myApp.consoleHave=d.myApp.have||0;if(d.myApp.baseHave==null)d.myApp.baseHave=d.myApp.consoleHave;d.myApp.trust=d.trust}
+  if(d.myApp){if(!d.myApp.reviewStatus)d.myApp.reviewStatus='pending';
+    // 核准被蓋回修復：pending 本身不是待上傳（可能已在雲端佇列等審核）。
+    // 只有從未同步成功過的舊本機登記才標 pendingUpload；已核准/退回/下架永不重送 pending。
+    if(d.myApp.reviewStatus==='pending'&&d.myApp.cloudSynced!==true)d.myApp.pendingUpload=true;
+    if(d.myApp.reviewStatus!=='pending')d.myApp.pendingUpload=false;
+    if(d.myApp.consoleHave==null)d.myApp.consoleHave=d.myApp.have||0;if(d.myApp.baseHave==null)d.myApp.baseHave=d.myApp.consoleHave;d.myApp.trust=d.trust}
   return d}
 function seatsOf(a){return Math.max(a.need||12,14)}
 function coreReserveText(a){const core=Math.min(a.have||0,12),res=Math.max(0,(a.have||0)-12);return T('core')+' '+core+'/12 · '+T('reserve')+' '+res+'/2 · '+T('seats')+' '+(a.have||0)+'/'+seatsOf(a)}
@@ -328,7 +333,7 @@ function isDemoOwner(o){return typeof o==='string'&&o.startsWith('demo-')}
 function isDemoProof(p){return !!(p&&(p.demo||isDemoAppId(p.appId)||isDemoOwner(p.owner)||(typeof p.id==='string'&&p.id.startsWith('proof-demo'))))}
 function isDemoTest(t){return !!(t&&(t.demo||isDemoAppId(t.appId)||isDemoOwner(t.owner)))}
 function realCredit(){const demoAmt=(S.creditLog||[]).filter(l=>l.demo).reduce((x,l)=>x+(l.amt||0),0);return Math.max(0,(S.credit||0)-demoAmt)}
-let remoteApps=[];
+let remoteApps=[];let appsSnapshotLoaded=false; // apps 快照到達前禁止上傳登記，避免本機 pending 蓋掉管理員剛核准的 approved
 /* ---------- notifications（站內即時 + 信箱佇列 Firestore notifications，寄信後端待接） ---------- */
 let notifications=[];try{notifications=JSON.parse(localStorage.getItem(NKEY))||[]}catch(e){}
 function saveNotifications(){try{localStorage.setItem(NKEY,JSON.stringify(notifications.slice(0,200)))}catch(e){}}
@@ -439,19 +444,31 @@ async function initCloud(){
       savePool();render();
     },e=>console.warn('proofs sync',e&&e.code));
     fsMod.onSnapshot(fsMod.collection(fb.db,'apps'),snap=>{
+      appsSnapshotLoaded=true;
       remoteApps=[];snap.forEach(d=>{const a={...d.data()};a._docId=d.id;a.id=a.id||d.id;a.mine=(a.owner===session);remoteApps.push(a)});
       // 大廳只顯示 Firestore 真登記（無示範資料）
       const seen=new Set();const merged=[];
       for(const a of remoteApps){if(a&&!a.demo&&!DEMO_APP_IDS.has(a.id)&&!seen.has(a.id)){seen.add(a.id);merged.push(a)}}
       S.apps=merged;
       const mineRemote=remoteApps.find(a=>a.owner===session);
-      if(mineRemote&&S.myApp&&S.myApp.pendingUpload&&mineRemote.id===S.myApp.id&&(mineRemote.reviewStatus==='pending'||mineRemote.reviewStatus==='approved')){
-        S.myApp.pendingUpload=false;S.myApp.cloudSynced=true;S.myApp.reviewStatus=mineRemote.reviewStatus;persistLocal();
-      }else if(mineRemote&&(!S.myApp||(!S.myApp.pendingUpload&&(mineRemote.updatedAt||0)>(S.myApp.updatedAt||0)))){
-        S.myApp={...mineRemote,mine:true};persistLocal();
+      if(mineRemote&&S.myApp&&mineRemote.id===S.myApp.id){
+        const remoteStatus=mineRemote.reviewStatus||'pending';
+        // 真重登記意圖（核准後本人重新按登記，reRegisterAt 比核准時間新）才准回 pending；
+        // 其餘一律雲端審核結果優先，本機舊 pending 永遠不得蓋回。
+        const freshReRegister=!!S.myApp.pendingUpload&&(S.myApp.reRegisterAt||0)>(mineRemote.reviewedAt||0);
+        if(!freshReRegister){
+          const local=S.myApp;
+          S.myApp={...local,...mineRemote,mine:true,reviewStatus:remoteStatus,pendingUpload:false,cloudSynced:true};
+          if((local.consoleUpdatedAt||0)>(mineRemote.consoleUpdatedAt||0)){S.myApp.consoleHave=local.consoleHave;S.myApp.have=local.have;S.myApp.consoleUpdatedAt=local.consoleUpdatedAt}
+          S.myApp.trust=S.trust;delete S.myApp._docId;persistLocal();
+        }else scheduleCloudSync(); // 真重登記：送 pending 回佇列
+      }else if(mineRemote&&!S.myApp){
+        S.myApp={...mineRemote,mine:true,pendingUpload:false,cloudSynced:true};delete S.myApp._docId;persistLocal();
+      }else if(!mineRemote&&S.myApp&&S.myApp.pendingUpload){
+        scheduleCloudSync(); // 舊版卡本機、雲端還沒有的登記，快照確認後補上傳
       }
       render();
-    },e=>console.warn('apps sync',e&&e.code));
+    },e=>{console.warn('apps sync',e&&e.code);appsSnapshotLoaded=true;scheduleCloudSync()});
     if(fb.fsMod.query&&fb.fsMod.where){
       const nq=fb.fsMod.query(fsMod.collection(fb.db,'notifications'),fb.fsMod.where('to','==',(session||'').toLowerCase()));
       fsMod.onSnapshot(nq,snap=>{snap.forEach(d=>{const n={id:d.id,...d.data()};const i=notifications.findIndex(x=>x.id===n.id);if(i>=0)notifications[i]={...notifications[i],...n};else notifications.unshift(n)});saveNotifications();updateBell()},e=>console.warn('notifications sync',e&&e.code));
@@ -500,16 +517,30 @@ async function cloudSync(opts){
   const tryWrite=async(col,id,data)=>{try{await cloudWrite(col,id,data);return true}catch(e){errors.push(col+':'+cloudErrZh(e));return false}};
   try{
     await tryWrite('users',cloudUser.uid,{email:session,credit:realCredit(),trust:S.trust,deviceId,updatedAt:Date.now()});
-    if(S.myApp){
+    if(S.myApp&&!appsSnapshotLoaded){
+      // 快照還沒到：不知道雲端是否已被管理員核准，禁止先寫登記（舊 bug：登入自動同步搶跑，
+      // 把本機 pending 蓋回雲端 approved）。快照到達後 snapshot handler 會再排同步。
+      cloudPending=true;scheduleCloudSync();
+    }else if(S.myApp){
+      const mineRemote=remoteApps.find(a=>a.owner===session);
+      const remoteStatus=mineRemote?(mineRemote.reviewStatus||'pending'):null;
+      const freshReRegister=!!S.myApp.pendingUpload&&(S.myApp.reRegisterAt||0)>((mineRemote&&mineRemote.reviewedAt)||0);
+      if(mineRemote&&!freshReRegister&&remoteStatus!=='pending'&&S.myApp.reviewStatus!==remoteStatus){
+        // 雲端審核結果（approved/rejected/delisted）永遠優先，採用後才同步其他欄位
+        S.myApp.reviewStatus=remoteStatus;S.myApp.reviewedAt=mineRemote.reviewedAt;S.myApp.approvedAt=mineRemote.approvedAt;
+        S.myApp.pendingUpload=false;S.myApp.cloudSynced=true;persistLocal();
+      }
       const _tier=exposureTier(S.myApp);const payload={...S.myApp,credit:realCredit(),owner:session,ownerEmail:session,ownerUid:cloudUser.uid,exposed:_tier!=='sunken',exposureState:_tier,helpingActive:hasActiveHelp(),registeredAt:S.myApp.registeredAt||S.myApp.updatedAt||Date.now(),updatedAt:Date.now()};
-      delete payload._docId;delete payload.pendingUpload;delete payload.cloudSynced;
-      // 新登記/重登記（pendingUpload）必須帶 reviewStatus:'pending'，管理員佇列才看得到；
-      // 已同步過的日常更新不帶，避免覆蓋管理員核准結果
-      if(S.myApp.pendingUpload||!S.myApp.cloudSynced)payload.reviewStatus='pending';
-      else if(!isAdmin())delete payload.reviewStatus;
+      delete payload._docId;delete payload.pendingUpload;delete payload.cloudSynced;delete payload.mine;
+      // owner 同步永遠不寫審核欄位（merge 保留雲端值），只有兩種例外帶 pending：
+      // ①雲端還沒這份文件（建立，規則要求 pending）②本人真重登記（reRegisterAt 比核准新）
+      delete payload.reviewStatus;delete payload.reviewedAt;delete payload.approvedAt;delete payload.reRegisterAt;
+      if(!mineRemote||freshReRegister){payload.reviewStatus='pending';if(S.myApp.reRegisterAt)payload.reRegisterAt=S.myApp.reRegisterAt}
       const appOk=await tryWrite('apps',cloudUser.uid,payload);
-      if(appOk){S.myApp.cloudSynced=true;S.myApp.pendingUpload=false;persistLocal()}
-      else{S.myApp.pendingUpload=true;persistLocal();scheduleCloudSync()} // 失敗自動重試，不靜默卡本機
+      if(appOk){S.myApp.cloudSynced=true;S.myApp.pendingUpload=false;S.myApp.updatedAt=payload.updatedAt;
+        if(payload.reviewStatus==='pending')S.myApp.reviewStatus='pending';persistLocal()}
+      else if(!mineRemote||freshReRegister){S.myApp.pendingUpload=true;persistLocal();scheduleCloudSync()} // 登記上傳失敗自動重試
+      else{S.myApp.cloudSynced=true;persistLocal();scheduleCloudSync()} // 日常欄位同步失敗重試，但不重標待登記
     }
     for(const t of S.myTests){
       if(isDemoTest(t))continue; // 示範幫測不上傳
@@ -1013,22 +1044,24 @@ window.platformApprove=async id=>{
   if(!isAdmin()){toast('✗ 只有管理員可以審核');return}
   const a=findListing(id);if(!a)return;
   if(!validOptin(a.optin)||!validGroup(a.group)){toast(!validOptin(a.optin)?T('badOptin'):T('badGroup'));return}
-  a.reviewStatus='approved';a.reviewedAt=Date.now();a.approvedAt=a.approvedAt||Date.now();if(!a.registeredAt)a.registeredAt=a.approvedAt;delete reports[id];saveReports();notifyUser(a.owner||ownerOfListing(a),'platform-approved','✅ 平台審核通過：'+a.name,'你的 App 已上媒合大廳，72 小時免測曝光；之後持續幫測別人維持曝光，停測沉底。',a.id);
-  if(S.myApp&&S.myApp.id===id)S.myApp.reviewStatus='approved';
+  a.reviewStatus='approved';a.reviewedAt=Date.now();a.updatedAt=a.reviewedAt;a.approvedAt=a.approvedAt||Date.now();if(!a.registeredAt)a.registeredAt=a.approvedAt;delete reports[id];saveReports();notifyUser(a.owner||ownerOfListing(a),'platform-approved','✅ 平台審核通過：'+a.name,'你的 App 已上媒合大廳，72 小時免測曝光；之後持續幫測別人維持曝光，停測沉底。',a.id);
+  if(S.myApp&&S.myApp.id===id){S.myApp.reviewStatus='approved';S.myApp.reviewedAt=a.reviewedAt;S.myApp.pendingUpload=false;S.myApp.cloudSynced=true}
   localStorage.setItem(AKEY,JSON.stringify(accounts));persistLocal();render();
   if(cloudReady&&cloudUser){
-    try{await cloudWrite('apps',a._docId||a.ownerUid||cloudUser.uid,{...a,reviewStatus:'approved',reviewedAt:a.reviewedAt});toast('✓ '+T('reviewApproved')+'（已同步雲端）')}
+    const clean={...a};delete clean._docId;delete clean.mine;delete clean.pendingUpload;delete clean.cloudSynced;
+    try{await cloudWrite('apps',a._docId||a.ownerUid||cloudUser.uid,{...clean,reviewStatus:'approved',reviewedAt:a.reviewedAt,approvedAt:a.approvedAt,updatedAt:a.updatedAt});toast('✓ '+T('reviewApproved')+'（已同步雲端）')}
     catch(e){toast('❌ 核准未同步雲端：'+cloudErrZh(e))}
   }else toast('✓ '+T('reviewApproved'));
 };
 window.platformReject=async id=>{
   if(!isAdmin()){toast('✗ 只有管理員可以審核');return}
   const a=findListing(id);if(!a)return;
-  a.reviewStatus='rejected';a.reviewedAt=Date.now();notifyUser(a.owner||ownerOfListing(a),'platform-rejected','🚫 平台審核退回：'+a.name,'連結無法確認為真封測，請修正 Google Group / Play opt-in 連結後重新登記。',a.id);
-  if(S.myApp&&S.myApp.id===id)S.myApp.reviewStatus='rejected';
+  a.reviewStatus='rejected';a.reviewedAt=Date.now();a.updatedAt=a.reviewedAt;notifyUser(a.owner||ownerOfListing(a),'platform-rejected','🚫 平台審核退回：'+a.name,'連結無法確認為真封測，請修正 Google Group / Play opt-in 連結後重新登記。',a.id);
+  if(S.myApp&&S.myApp.id===id){S.myApp.reviewStatus='rejected';S.myApp.reviewedAt=a.reviewedAt;S.myApp.pendingUpload=false;S.myApp.cloudSynced=true}
   localStorage.setItem(AKEY,JSON.stringify(accounts));persistLocal();render();
   if(cloudReady&&cloudUser){
-    try{await cloudWrite('apps',a._docId||a.ownerUid||cloudUser.uid,{...a,reviewStatus:'rejected',reviewedAt:a.reviewedAt});toast('🚫 '+T('reviewRejected')+'（已同步雲端）')}
+    const clean={...a};delete clean._docId;delete clean.mine;delete clean.pendingUpload;delete clean.cloudSynced;
+    try{await cloudWrite('apps',a._docId||a.ownerUid||cloudUser.uid,{...clean,reviewStatus:'rejected',reviewedAt:a.reviewedAt,updatedAt:a.updatedAt});toast('🚫 '+T('reviewRejected')+'（已同步雲端）')}
     catch(e){toast('❌ 退回未同步雲端：'+cloudErrZh(e))}
   }else toast('🚫 '+T('reviewRejected'));
 };
@@ -1244,7 +1277,7 @@ document.getElementById('btnRegister').onclick=async()=>{
   if(!validGroup(group)){toast(T('badGroup'));return}
   if(!validOptin(optin)){toast(T('badOptin'));return}
   S.myApp={id:'mine-'+session,mine:true,name,mode:'link',reviewStatus:'pending',group,optin,need:+document.getElementById('fNeed').value,have:Math.min(30,Math.max(0,+document.getElementById('fHave').value||0)),baseHave:Math.min(30,Math.max(0,+document.getElementById('fHave').value||0)),consoleHave:Math.min(30,Math.max(0,+document.getElementById('fHave').value||0)),consoleUpdatedAt:Date.now(),credit:S.credit,trust:S.trust==null?100:S.trust,owner:session,registeredAt:Date.now(),desc:'Android closed test'};
-  S.myApp.updatedAt=Date.now();S.myApp.pendingUpload=true;S.myApp.cloudSynced=false;
+  S.myApp.updatedAt=Date.now();S.myApp.reRegisterAt=Date.now();S.myApp.pendingUpload=true;S.myApp.cloudSynced=false;
   persistLocal();render();toast(T('reviewPending'));
   let r=await cloudSync({notify:true});
   if(!r.ok&&r.reason==='busy'){await new Promise(res=>setTimeout(res,1200));r=await cloudSync({notify:true})}
