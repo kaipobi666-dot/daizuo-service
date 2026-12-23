@@ -195,6 +195,34 @@ footer{padding:28px 0 36px;border-top:1px solid var(--line);color:var(--muted);f
 .small-copy:hover{color:var(--accent)}
 .nav-mail-link{font-size:14px;font-weight:500;color:var(--muted);padding:9px 12px;border-radius:999px;text-decoration:none}
 .nav-mail-link:hover{color:var(--ink);background:var(--bg-soft)}
+
+/* design-upgrade 2026-12-23: animated header + marquee + micro-interactions (original) */
+.hero{position:relative}
+.hero::before{content:"";position:absolute;inset:-40% -20% auto;height:520px;background:radial-gradient(420px 260px at 18% 30%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 70%),radial-gradient(380px 240px at 85% 10%,color-mix(in srgb,#f59e0b 20%,transparent),transparent 70%);filter:blur(6px);animation:heroDrift 14s ease-in-out infinite alternate;pointer-events:none}
+@keyframes heroDrift{from{transform:translate3d(-2%,0,0) scale(1)}to{transform:translate3d(2%,3%,0) scale(1.06)}}
+.hero-grid{position:relative}
+@keyframes riseIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.hero-badges,.hero h1,.hero p.lead,.hero-ctas{animation:riseIn .7s cubic-bezier(.2,.8,.25,1) both}
+.hero h1{animation-delay:.08s}.hero p.lead{animation-delay:.16s}.hero-ctas{animation-delay:.24s}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.mock-resume{animation:floaty 6s ease-in-out infinite}
+.mock-ppt{animation:floaty 7s ease-in-out .8s infinite}
+.mock-excel{animation:floaty 8s ease-in-out 1.6s infinite}
+.marquee{overflow:hidden;border-block:1px solid var(--line);background:var(--dark);color:var(--dark-ink);padding:12px 0}
+.marquee-track{display:flex;gap:44px;width:max-content;animation:marquee 26s linear infinite;font-weight:700;font-size:14px;letter-spacing:.04em;white-space:nowrap}
+.marquee-track span b{color:#fbbf24}
+@keyframes marquee{to{transform:translateX(-50%)}}
+.btn{transition:transform .18s cubic-bezier(.34,1.56,.64,1),background .15s,border-color .15s,color .15s}
+.btn:active{transform:scale(.955)}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.8,.25,1)}
+.reveal.in{opacity:1;transform:none}
+.sticky-cta{display:none}
+@media(max-width:720px){
+ .sticky-cta{display:flex;gap:10px;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:60;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;padding:8px;box-shadow:var(--shadow)}
+ .sticky-cta a{flex:1;justify-content:center}
+ body{padding-bottom:92px}
+}
+@media(prefers-reduced-motion:reduce){.hero::before,.mock-resume,.mock-ppt,.mock-excel,.marquee-track{animation:none}.hero-badges,.hero h1,.hero p.lead,.hero-ctas{animation:none}.reveal{opacity:1;transform:none;transition:none}}
 </style>
 </head>
 <body>
@@ -578,6 +606,23 @@ document.getElementById('copyOutput').addEventListener('click',function(){var t=
 fService.addEventListener('change',function(){calcService.value=fService.value;updateCalc();});
 var d=new Date();d.setDate(d.getDate()+3);document.getElementById('fDate').value=d.toISOString().slice(0,10);
 genMsg();
+</script>
+
+<script>
+(function(){
+ var items=['履歷 NT$800 起','簡報 NT$1,200／10 頁','Excel NT$600 起','AI 影片 NT$299','文案 NT$300 起','翻譯 NT$800／千字','最快 24 小時交件','先報價、確認才開始'];
+ var track=items.concat(items).map(function(t){return '<span>'+t+'</span>'}).join('<span><b>✦</b></span>');
+ var m=document.createElement('div');m.className='marquee';m.setAttribute('aria-hidden','true');
+ m.innerHTML='<div class="marquee-track">'+track+'</div>';
+ var hero=document.querySelector('.hero');if(hero)hero.after(m);
+ var bar=document.createElement('div');bar.className='sticky-cta';
+ bar.innerHTML='<a class="btn btn-ghost" href="#calc">快速估價</a><a class="btn btn-primary" href="https://docs.google.com/forms/d/e/1FAIpQLSdzo86IBA8S0aFENAF5jMwYiPs55x9WI8tf2a35LqvW-ChAqQ/viewform" target="_blank" rel="noopener">填寫詢問表單</a>';
+ document.body.appendChild(bar);
+ var els=document.querySelectorAll('section .wrap > *, .service-card, .faq-item');
+ els.forEach(function(el,i){el.classList.add('reveal');el.style.transitionDelay=(i%4)*60+'ms'});
+ if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});els.forEach(function(el){io.observe(el)})}
+ else els.forEach(function(el){el.classList.add('in')});
+})();
 </script>
 </body>
 </html>
