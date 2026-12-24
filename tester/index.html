@@ -339,16 +339,22 @@ document.getElementById('btnLang').onclick=()=>{lang=lang==='en'?'zh':'en';local
 let deviceId=localStorage.getItem(DKEY);
 if(!deviceId){deviceId='dev-'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem(DKEY,deviceId)}
 /* ---------- data（無示範資料：大廳只顯示 Firestore 真登記） ---------- */
-let pool;try{pool=JSON.parse(localStorage.getItem(PKEY))||[]}catch(e){pool=[]}
-function savePool(){localStorage.setItem(PKEY,JSON.stringify(pool))}
-let reports={};try{reports=JSON.parse(localStorage.getItem(RKEY))||{}}catch(e){}
-function saveReports(){localStorage.setItem(RKEY,JSON.stringify(reports))}
+/* 雲端唯一真相（v16）：狀態只存 Firestore，本機 localStorage 只留語言/裝置/session/上次信箱。
+   舊版 accounts/pool/reports/notifications 僅作一次性遷移來源：登入後合併上雲，同步成功即清除。 */
+let legacyPool=[];try{legacyPool=JSON.parse(localStorage.getItem(PKEY))||[]}catch(e){}
+let pool=[];
+function savePool(){} // 本機不存狀態（雲端 snapshot 為準）
+let reports={};
+function saveReports(){}
 function reportCount(appId){return (reports[appId]||[]).length}
 function validOptin(u){return /^https:\/\/play\.google\.com\/apps\/testing\/[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+\/?$/.test((u||'').trim())}
 function validGroup(u){return /^https:\/\/groups\.google\.com\/(a\/[a-zA-Z0-9.-]+\/)?g\/[a-zA-Z0-9][a-zA-Z0-9._-]*\/?$/.test((u||'').trim())}
 let accounts={};try{accounts=JSON.parse(localStorage.getItem(AKEY))||{}}catch(e){}
-// migrate v1 accounts
 try{const old=JSON.parse(localStorage.getItem('tester-accounts-v1'));if(old&&!Object.keys(accounts).length){accounts=old;}}catch(e){}
+let legacyMigrated=false;
+function purgeLegacyLocal(){if(legacyMigrated)return;legacyMigrated=true;
+  for(const k of [AKEY,PKEY,RKEY,NKEY,'tester-accounts-v1','tester-platform-v1'])try{localStorage.removeItem(k)}catch(e){}
+  accounts={};legacyPool=[];}
 let session=localStorage.getItem(SKEY)||'';
 function freshData(){return{apps:[],myApp:null,myTests:[],credit:0,trust:100,trustLog:[],creditLog:[],reviewsDone:[],pairReviews:{},flags:[],checkinLog:[],volunteer:false,volunteerAt:0}}
 function norm(d){d=d||freshData();d.checkinLog=d.checkinLog||[];d.volunteer=!!d.volunteer;d.creditLog=d.creditLog||[];d.reviewsDone=d.reviewsDone||[];d.pairReviews=d.pairReviews||{};d.flags=d.flags||[];d.myTests=d.myTests||[];d.apps=(d.apps||[]).filter(a=>a&&!a.demo&&!DEMO_APP_IDS.has(a.id));d.myTests=d.myTests.filter(t=>!isDemoTest(t));if(d.trust==null)d.trust=100;d.trustLog=d.trustLog||[];
@@ -363,7 +369,7 @@ function norm(d){d=d||freshData();d.checkinLog=d.checkinLog||[];d.volunteer=!!d.
 function seatsOf(a){return Math.max(a.need||12,14)}
 function coreReserveText(a){const core=Math.min(a.have||0,12),res=Math.max(0,(a.have||0)-12);return T('core')+' '+core+'/12 · '+T('reserve')+' '+res+'/2 · '+T('seats')+' '+(a.have||0)+'/'+seatsOf(a)}
 function normProof(p){p.stage=p.stage||'day0';p.owner=p.owner||'';delete p.peerStatus;p.devStatus=p.devStatus||'pending';p.status=p.status||'pending';return p}
-pool=pool.map(normProof);
+legacyPool=legacyPool.map(normProof);
 /* 示範資料判定：demo 標記 / 示範 app id / demo- owner，永不上傳雲端 */
 const DEMO_APP_IDS=new Set(['popo','goose','minigoal','board']); // 舊版示範 app id，僅供清除本機舊資料
 function isDemoAppId(id){return DEMO_APP_IDS.has(id)}
@@ -371,10 +377,10 @@ function isDemoOwner(o){return typeof o==='string'&&o.startsWith('demo-')}
 function isDemoProof(p){return !!(p&&(p.demo||isDemoAppId(p.appId)||isDemoOwner(p.owner)||(typeof p.id==='string'&&p.id.startsWith('proof-demo'))))}
 function isDemoTest(t){return !!(t&&(t.demo||isDemoAppId(t.appId)||isDemoOwner(t.owner)))}
 function realCredit(){const demoAmt=(S.creditLog||[]).filter(l=>l.demo).reduce((x,l)=>x+(l.amt||0),0);return Math.max(0,(S.credit||0)-demoAmt)}
-let remoteApps=[];let appsSnapshotLoaded=false; // apps 快照到達前禁止上傳登記，避免本機 pending 蓋掉管理員剛核准的 approved
+let remoteApps=[];let appsSnapshotLoaded=false;let usersSnapshotLoaded=false; // apps 快照到達前禁止上傳登記，避免本機 pending 蓋掉管理員剛核准的 approved
 /* ---------- notifications（站內即時 + 信箱佇列 Firestore notifications，寄信後端待接） ---------- */
-let notifications=[];try{notifications=JSON.parse(localStorage.getItem(NKEY))||[]}catch(e){}
-function saveNotifications(){try{localStorage.setItem(NKEY,JSON.stringify(notifications.slice(0,200)))}catch(e){}}
+let notifications=[];
+function saveNotifications(){}
 function notifyUser(to,type,title,body,refId){
   if(!to)return null;
   const n={id:'ntf-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),to:to.toLowerCase(),from:(session||'system').toLowerCase(),type,title,body,refId:refId||'',createdAt:Date.now(),read:false,emailTo:to.toLowerCase(),emailStatus:'queued'};
@@ -393,6 +399,31 @@ window.openNotify=()=>{
   saveNotifications();updateBell();
 };
 window.closeNotify=()=>document.getElementById('notifyModal').className='modal';
+/* 派生層：proofs 是親審真相。提交者裝置收到 snapshot 即更新我的測試狀態與信用，
+   不再靠開發者裝置改提交者本機帳號（舊 bug：一邊通過一邊等待）。 */
+function deriveFromProofs(){
+  if(isGuest())return;
+  let creditChanged=false;
+  for(const pr of pool){
+    if(pr.submitter!==session||isDemoProof(pr))continue;
+    let t=S.myTests.find(x=>x.appId===pr.appId);
+    if(!t){t={appId:pr.appId,owner:pr.owner||'',name:pr.appName||pr.appId,start:pr.createdAt||Date.now(),lastActivity:pr.createdAt||Date.now(),note:pr.note||'',checkins:[],status:'pending',day0Status:'pending',day14Status:'missing',dropped:false};S.myTests.push(t)}
+    if(pr.stage==='day14'){t.day14Status=pr.status;t.day14ProofId=pr.id;if(pr.note)t.finalFeedback=pr.note;if(pr.shot)t.finalShot=pr.shot}
+    else{t.status=pr.status;t.day0Status=pr.status;t.proofId=pr.id;t.day0ProofId=pr.id;t.devStatus=pr.devStatus;t.rejectReason=pr.status==='rejected'?(pr.devReason||pr.reason||''):'';if(pr.shot)t.shot=pr.shot;if(pr.note)t.note=pr.note}
+    if(pr.status==='approved'&&!(S.creditLog||[]).some(l=>l.proofId===pr.id)){
+      const amt=pr.stage==='day14'?10:10;
+      const day=new Date(pr.devReviewedAt||Date.now()).toDateString();
+      const used=(S.creditLog||[]).filter(l=>l.day===day).reduce((x,l)=>x+(l.amt||0),0);
+      const g=Math.max(0,Math.min(amt,20-used));
+      S.creditLog.push({day,amt:g,why:'proof-approved-'+pr.stage,appId:pr.appId,proofId:pr.id,at:pr.devReviewedAt||Date.now()});
+      creditChanged=true;
+    }
+  }
+  S.credit=(S.creditLog||[]).filter(l=>!l.demo).reduce((x,l)=>x+(l.amt||0),0);
+  S.trust=Math.max(0,100+(S.trustLog||[]).reduce((x,l)=>x+(l.amt||0),0));
+  if(S.myApp)S.myApp.trust=S.trust;
+  if(creditChanged)scheduleCloudSync();
+}
 function platformApprovedCount(appId){const seen=new Set();for(const p of pool){if(p.appId===appId&&p.stage==='day0'&&p.status==='approved'&&p.countApplied)seen.add(p.submitter)}return seen.size}
 function loadData(){if(session&&session!=='guest'&&accounts[session])return norm(accounts[session].data);return freshData()}
 let S=loadData();
@@ -410,10 +441,9 @@ let S=loadData();
     d.myTests=(d.myTests||[]).filter(t=>!isDemoTest(t));
     d.trustLog=(d.trustLog||[]).filter(l=>!isDemoAppId(l.appId));
   }
-  try{localStorage.setItem(AKEY,JSON.stringify(accounts))}catch(e){}
   S=loadData();
 })();
-function persistLocal(){if(session&&session!=='guest'&&accounts[session]){accounts[session].data=S;localStorage.setItem(AKEY,JSON.stringify(accounts))}}
+function persistLocal(){} // 雲端唯一真相：不寫本機狀態
 function save(){persistLocal();scheduleCloudSync()}
 function isGuest(){return !session||session==='guest'}
 function isAdmin(){return ADMIN_EMAILS.includes((session||'').toLowerCase())}
@@ -505,7 +535,9 @@ function renderErrorLogs(){
 window.addEventListener('error',e=>{if(e&&e.message)logError('runtime','window.onerror',e.error||e.message)});
 window.addEventListener('unhandledrejection',e=>{logError('runtime','unhandledrejection',e&&e.reason)});
 async function initCloud(){
-  const cfg=window.TESTER_FIREBASE_CONFIG;
+  let cfg=window.TESTER_FIREBASE_CONFIG;
+  // Firebase Hosting 同網域登入：web.app 上 authDomain 用同網域，iOS 不被儲存分割擋
+  if(cfg&&location.hostname.endsWith('.web.app'))cfg={...cfg,authDomain:location.hostname};
   if(!cfg||!cfg.apiKey){cloudReady=false;updateCloudLabel();return}
   try{
     const appMod=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
@@ -527,6 +559,19 @@ async function initCloud(){
         if(!accounts[u.email])accounts[u.email]={hash:'google',data:freshData(),createdAt:Date.now(),deviceId};
         if(session!==u.email)enterSession(u.email);else{S=loadData();render()}
         // 本機資料登入後自動上傳（修：舊版登入後從不補同步，登記只留在本機）
+        if(fb._userSub!==u.uid){fb._userSub=u.uid;
+          fb.fsMod.onSnapshot(fb.fsMod.doc(fb.db,'users',u.uid),snap=>{
+            usersSnapshotLoaded=true;
+            const d=snap.exists&&snap.exists()?snap.data():(snap.data?snap.data():null);
+            if(!d){scheduleCloudSync();return}
+            const key=l=>[l.at||0,l.why||'',l.proofId||'',l.day||''].join('|');
+            const merge=(a,b)=>{const m=new Map();for(const l of[...(a||[]),...(b||[])])m.set(key(l),l);return[...m.values()].sort((x,y)=>(x.at||0)-(y.at||0))};
+            S.creditLog=merge(S.creditLog,d.creditLog);S.trustLog=merge(S.trustLog,d.trustLog);
+            S.checkinLog=[...new Set([...(S.checkinLog||[]),...(d.checkinLog||[])])].sort();
+            if(d.volunteer)S.volunteer=true;
+            deriveFromProofs();render();
+          },e=>{console.warn('users sync',e&&e.code);logError('snapshot','users snapshot',e)});
+        }
         cloudSync(); // 背景自動同步：失敗只顯示小字狀態，不跳大提示
         flushErrorLogs();
         if(isAdmin()&&fb._errSub!==u.email){fb._errSub=u.email;
@@ -538,19 +583,17 @@ async function initCloud(){
         }
         if(fb.fsMod.query&&fb.fsMod.where&&fb._ntfEmail!==u.email){fb._ntfEmail=u.email;
           const nq=fb.fsMod.query(fb.fsMod.collection(fb.db,'notifications'),fb.fsMod.where('to','==',u.email.toLowerCase()));
-          fb.fsMod.onSnapshot(nq,snap=>{snap.forEach(d=>{const n={id:d.id,...d.data()};const i=notifications.findIndex(x=>x.id===n.id);if(i>=0)notifications[i]={...notifications[i],...n};else notifications.unshift(n)});saveNotifications();updateBell()},e=>{console.warn('notifications sync',e&&e.code);logError('snapshot','notifications snapshot',e)});
+          fb.fsMod.onSnapshot(nq,snap=>{notifications=[];snap.forEach(d=>notifications.push({id:d.id,...d.data()}));notifications.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));updateBell();render()},e=>{console.warn('notifications sync',e&&e.code);logError('snapshot','notifications snapshot',e)});
         }
       }
     });
     fsMod.onSnapshot(fsMod.collection(fb.db,'proofs'),snap=>{
-      snap.forEach(d=>{const rp=normProof({id:d.id,...d.data()});const i=pool.findIndex(x=>x.id===rp.id);
-        if(i>=0){const keepShot=pool[i].shot;const local=pool[i];
-          // 本機剛親審（devReviewedAt 較新）不被雲端舊快照蓋回待審
-          if((local.devReviewedAt||0)>(rp.devReviewedAt||0)&&local.devStatus!=='pending'){
-            pool[i]={...rp,...local};if(!pool[i].shot&&keepShot)pool[i].shot=keepShot;
-          }else{pool[i]={...local,...rp};if(!pool[i].shot&&keepShot)pool[i].shot=keepShot}}
-        else pool.push(rp)});
-      savePool();render();
+      const remote=[];snap.forEach(d=>remote.push(normProof({id:d.id,...d.data(),cloudSynced:true})));
+      // 雲端全替換；僅保留尚未上雲的舊版待送證明（outbox），上雲後即由雲端版取代
+      const outbox=legacyPool.filter(x=>x.submitter===session&&x.status==='pending'&&!x.cloudSynced&&!remote.some(r=>r.id===x.id));
+      pool=[...remote,...outbox];
+      deriveFromProofs();render();
+      if(outbox.length)scheduleCloudSync();
     },e=>{console.warn('proofs sync',e&&e.code);logError('snapshot','proofs snapshot',e)});
     fsMod.onSnapshot(fsMod.collection(fb.db,'apps'),snap=>{
       appsSnapshotLoaded=true;
@@ -580,13 +623,24 @@ async function initCloud(){
     },e=>{console.warn('apps sync',e&&e.code);logError('snapshot','apps snapshot',e);appsSnapshotLoaded=true;scheduleCloudSync()});
     if(fb.fsMod.query&&fb.fsMod.where){
       const nq=fb.fsMod.query(fsMod.collection(fb.db,'notifications'),fb.fsMod.where('to','==',(session||'').toLowerCase()));
-      fsMod.onSnapshot(nq,snap=>{snap.forEach(d=>{const n={id:d.id,...d.data()};const i=notifications.findIndex(x=>x.id===n.id);if(i>=0)notifications[i]={...notifications[i],...n};else notifications.unshift(n)});saveNotifications();updateBell()},e=>{console.warn('notifications sync',e&&e.code);logError('snapshot','notifications snapshot',e)});
+      fsMod.onSnapshot(nq,snap=>{notifications=[];snap.forEach(d=>notifications.push({id:d.id,...d.data()}));notifications.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));updateBell();render()},e=>{console.warn('notifications sync',e&&e.code);logError('snapshot','notifications snapshot',e)});
+    }
+    if(fb.fsMod.query&&fb.fsMod.where){
+      const tq=fb.fsMod.query(fsMod.collection(fb.db,'tests'),fb.fsMod.where('tester','==',(session||'').toLowerCase()));
+      fsMod.onSnapshot(tq,snap=>{
+        const remote=[];snap.forEach(d=>{const t={...d.data()};delete t.tester;remote.push(t)});
+        // 雲端 tests 為準；本機剛送出未上雲者保留，狀態再由 proofs 派生校正
+        const localOnly=S.myTests.filter(t=>!remote.some(r=>r.appId===t.appId));
+        S.myTests=[...remote.map(t=>{const l=S.myTests.find(x=>x.appId===t.appId);return{...t,shot:(l&&l.shot)||t.shot||'',finalShot:(l&&l.finalShot)||t.finalShot||''}}),...localOnly];
+        deriveFromProofs();render();
+      },e=>{console.warn('tests sync',e&&e.code);logError('snapshot','tests snapshot',e)});
     }
     fsMod.onSnapshot(fsMod.collection(fb.db,'reports'),snap=>{
+      reports={};
       snap.forEach(d=>{const r=d.data();if(!r.appId||!r.by)return;
         reports[r.appId]=reports[r.appId]||[];
         if(!reports[r.appId].some(x=>x.by===r.by))reports[r.appId].push({by:r.by,reason:r.reason,at:r.at})});
-      saveReports();render();
+      render();
     },e=>{console.warn('reports sync',e&&e.code);logError('snapshot','reports snapshot',e)});
   }catch(e){cloudReady=false;console.warn('cloud init',e);logError('sync','cloud init',e)}
   updateCloudLabel();applyLang();
@@ -625,7 +679,8 @@ async function cloudSync(opts){
   const errors=[];
   const tryWrite=async(col,id,data)=>{try{await cloudWrite(col,id,data);return true}catch(e){errors.push(col+':'+cloudErrZh(e));logError(col==='apps'||col==='users'?'sync':'write','cloudSync:'+col,e);return false}};
   try{
-    await tryWrite('users',cloudUser.uid,{email:session,credit:realCredit(),trust:S.trust,deviceId,volunteer:!!S.volunteer,checkinStreak:checkinStreak(),lastCheckin:(S.checkinLog||[]).slice(-1)[0]||'',updatedAt:Date.now()});
+    if(!usersSnapshotLoaded){cloudPending=true;scheduleCloudSync()} // users 快照未到不寫，避免空 logs 蓋掉雲端信用紀錄
+    else await tryWrite('users',cloudUser.uid,{email:session,credit:realCredit(),creditLog:S.creditLog||[],trust:S.trust,trustLog:S.trustLog||[],checkinLog:S.checkinLog||[],deviceId,volunteer:!!S.volunteer,checkinStreak:checkinStreak(),lastCheckin:(S.checkinLog||[]).slice(-1)[0]||'',updatedAt:Date.now()});
     if(S.myApp&&!appsSnapshotLoaded){
       // 快照還沒到：不知道雲端是否已被管理員核准，禁止先寫登記（舊 bug：登入自動同步搶跑，
       // 把本機 pending 蓋回雲端 approved）。快照到達後 snapshot handler 會再排同步。
@@ -667,7 +722,7 @@ async function cloudSync(opts){
       if(pr.cloudSynced||pr.cloudSkipped)continue; // 已上傳者提交者無權再更新（親審由開發者寫），跳過
       if(pr.status!=='pending'){pr.cloudSkipped=true;continue} // 規則只准建立 pending；舊的已核准/退回本機 proof 跳過不報錯
       const ok=await tryWrite('proofs',pr.id,{...pr,shot:(pr.shot&&pr.shot.length<700000)?pr.shot:''});
-      if(ok)pr.cloudSynced=true;
+      if(ok){pr.cloudSynced=true;legacyPool=legacyPool.filter(x=>x.id!==pr.id)}
     }
     savePool();
     for(const n of notifications){if(n.from===(session||'').toLowerCase()&&!n.cloudSynced){const ok=await tryWrite('notifications',n.id,n);if(ok)n.cloudSynced=true}}
@@ -685,7 +740,7 @@ async function cloudSync(opts){
     else setCloudStatus('☁️ 同步待重試'); // 背景同步失敗只顯示小字狀態
     return{ok:false,errors};
   }
-  setCloudStatus('');
+  setCloudStatus('');purgeLegacyLocal();
   if(opts.notify)toast('☁️ 已同步到雲端');
   if(cloudPending)scheduleCloudSync();
   return{ok:true};
@@ -790,7 +845,7 @@ document.getElementById('btnLoginSubmit').onclick=async()=>{
   if(loginMode==='register'){
     if(accounts[email]){setLoginMode('login');err.textContent=lang==='en'?'Email already exists. If you used Google before, sign in with Google above, then link a password under My App.':'此信箱已存在。若曾用 Google 登入，請改按上方 Google 登入，登入後到「我的 App」綁定信箱密碼。';return}
     accounts[email]={hash,data:freshData(),createdAt:Date.now(),deviceId};
-    localStorage.setItem(AKEY,JSON.stringify(accounts));
+    
     enterSession(email);toast(lang==='en'?'Registered (local account)':'註冊成功（本機帳號）');
     if(deviceAccounts().length>1)toast(T('deviceFlag'));
   }else{
@@ -941,7 +996,7 @@ function checkAutoApprove(){
         const r=reconcileProof(p);changed=true;
         // 扣開發者信任 5
         if(p.owner===session){S.trust=Math.max(0,(S.trust==null?100:S.trust)-5);S.trustLog.push({amt:-5,why:'review-timeout-48h',appId:p.appId,at:Date.now()});if(S.myApp)S.myApp.trust=S.trust;persistLocal()}
-        else if(accounts[p.owner]){const od=norm(accounts[p.owner].data);od.trust=Math.max(0,(od.trust==null?100:od.trust)-5);(od.trustLog=od.trustLog||[]).push({amt:-5,why:'review-timeout-48h',appId:p.appId,at:Date.now()});if(od.myApp)od.myApp.trust=od.trust;localStorage.setItem(AKEY,JSON.stringify(accounts))}
+        // 開發者信任 -5 由其裝置依 proof.autoApproved 派生/人工處理，不改別人本機
         notifyUser(p.submitter,'proof-auto-approved','✅ 證明逾時自動通過：'+(p.appName||''),'開發者 48 小時未親審，系統自動通過'+(r.delta>0?'，已計入人數':'')+'，信用分已入帳。',p.id);
         notifyUser(p.owner,'review-timeout','⏰ 親審逾時自動通過：'+(p.appName||''),'你 48 小時未親審 '+p.submitter+' 的證明，已自動通過計入人數，信任分 -5。下次請在 48 小時內親審。',p.id);
         if(cloudReady&&cloudUser)cloudWrite('proofs',p.id,{...p,shot:(p.shot&&p.shot.length<700000)?p.shot:''}).then(()=>{p.reviewCloudSynced=true;savePool()}).catch(e=>console.warn('auto-approve sync',e&&e.code));
@@ -961,7 +1016,7 @@ function checkAutoApprove(){
   }finally{_autoBusy=false}
 }
 function render(){
-  checkDropouts();checkAutoApprove();updateBell();
+  deriveFromProofs();checkDropouts();checkAutoApprove();updateBell();
   const adm=isAdmin();
   const dc=document.getElementById('adminDisputeCard'),pc=document.getElementById('adminPlatformCard'),ec=document.getElementById('adminErrorCard');
   if(dc)dc.style.display=adm?'':'none';
@@ -1157,7 +1212,7 @@ window.platformApprove=async id=>{
   if(!validOptin(a.optin)||!validGroup(a.group)){toast(!validOptin(a.optin)?T('badOptin'):T('badGroup'));return}
   a.reviewStatus='approved';a.reviewedAt=Date.now();a.updatedAt=a.reviewedAt;a.approvedAt=a.approvedAt||Date.now();if(!a.registeredAt)a.registeredAt=a.approvedAt;delete reports[id];saveReports();notifyUser(a.owner||ownerOfListing(a),'platform-approved','✅ 平台審核通過：'+a.name,'你的 App 已上媒合大廳，72 小時免測曝光；之後持續幫測別人維持曝光，停測沉底。',a.id);
   if(S.myApp&&S.myApp.id===id){S.myApp.reviewStatus='approved';S.myApp.reviewedAt=a.reviewedAt;S.myApp.pendingUpload=false;S.myApp.cloudSynced=true}
-  localStorage.setItem(AKEY,JSON.stringify(accounts));persistLocal();render();
+  persistLocal();render();
   if(cloudReady&&cloudUser){
     const clean={...a};delete clean._docId;delete clean.mine;delete clean.pendingUpload;delete clean.cloudSynced;
     try{await cloudWrite('apps',a._docId||a.ownerUid||cloudUser.uid,{...clean,reviewStatus:'approved',reviewedAt:a.reviewedAt,approvedAt:a.approvedAt,updatedAt:a.updatedAt});toast('✓ '+T('reviewApproved')+'（已同步雲端）')}
@@ -1169,7 +1224,7 @@ window.platformReject=async id=>{
   const a=findListing(id);if(!a)return;
   a.reviewStatus='rejected';a.reviewedAt=Date.now();a.updatedAt=a.reviewedAt;notifyUser(a.owner||ownerOfListing(a),'platform-rejected','🚫 平台審核退回：'+a.name,'連結無法確認為真封測，請修正 Google Group / Play opt-in 連結後重新登記。',a.id);
   if(S.myApp&&S.myApp.id===id){S.myApp.reviewStatus='rejected';S.myApp.reviewedAt=a.reviewedAt;S.myApp.pendingUpload=false;S.myApp.cloudSynced=true}
-  localStorage.setItem(AKEY,JSON.stringify(accounts));persistLocal();render();
+  persistLocal();render();
   if(cloudReady&&cloudUser){
     const clean={...a};delete clean._docId;delete clean.mine;delete clean.pendingUpload;delete clean.cloudSynced;
     try{await cloudWrite('apps',a._docId||a.ownerUid||cloudUser.uid,{...clean,reviewStatus:'rejected',reviewedAt:a.reviewedAt,updatedAt:a.updatedAt});toast('🚫 '+T('reviewRejected')+'（已同步雲端）')}
@@ -1191,7 +1246,7 @@ document.getElementById('btnConfirmReport').onclick=()=>{
   reports[reportId].push({by:session,reason:document.getElementById('reportReason').value,at:Date.now()});
   saveReports();
   const a=findListing(reportId);
-  if(reportCount(reportId)>=3&&a){a.reviewStatus='delisted';localStorage.setItem(AKEY,JSON.stringify(accounts))}
+  if(reportCount(reportId)>=3&&a){a.reviewStatus='delisted';}
   document.getElementById('reportModal').className='modal';save();cloudSync({notify:!isDemoAppId(reportId)});render();
   toast(reportCount(reportId)>=3?'🚫 '+T('delisted'):'✓ '+T('report')+' '+reportCount(reportId)+'/3');
 };
@@ -1213,27 +1268,12 @@ function reconcileProof(p){
     if(p.status==='approved'&&!p.countApplied){p.countApplied=true;delta=1;if(oa)oa.have=Math.min(seatsOf(oa), (oa.have||0)+1)}
     else if(p.status!=='approved'&&p.countApplied){p.countApplied=false;delta=-1;if(oa)oa.have=Math.max(0,(oa.have||0)-1)}
   }
-  // sync submitter test record + credit on final approval
-  const sub=accounts[p.submitter];
-  if(sub){const sd=norm(sub.data);const t=sd.myTests.find(x=>x.appId===p.appId);
-    if(t){
-      if(p.stage==='day14'){t.day14Status=p.status;t.day14ProofId=p.id;t.finalFeedback=p.note||t.finalFeedback;if(p.shot)t.finalShot=p.shot}
-      else{t.status=p.status;t.day0Status=p.status;t.proofId=p.id;t.day0ProofId=p.id;t.devStatus=p.devStatus;t.rejectReason=p.status==='rejected'?(p.reason||''):''}
-      if(p.status==='approved'&&!p.creditGranted){p.creditGranted=true;
-        const recip=sd.myApp&&pool.some(q=>q.submitter===session&&q.appId===(sd.myApp||{}).id&&Date.now()-q.createdAt<DAY);
-        const amt=p.stage==='day14'?10:(recip?5:10);
-        const today=new Date().toDateString();const used=(sd.creditLog||[]).filter(l=>l.day===today).reduce((x,l)=>x+l.amt,0);
-        const g=Math.max(0,Math.min(amt,20-used));sd.credit=(sd.credit||0)+g;
-        (sd.creditLog=sd.creditLog||[]).push({day:today,amt:g,why:'proof-approved-'+p.stage,appId:p.appId,demo:isDemoProof(p),at:Date.now()});
-      }
-      if(p.submitter===session)S=sd;
-    }
-    localStorage.setItem(AKEY,JSON.stringify(accounts));
-  }
+  // 提交者狀態/信用由其裝置從 proofs snapshot 派生（deriveFromProofs），不在此改別人本機資料
+  if(p.submitter===session)deriveFromProofs();
   savePool();
   return {before,after:p.status,delta};
 }
-window.devReview=(id,isReal)=>{
+window.devReview=async(id,isReal)=>{
   if(!requireLogin(T('loginBtn')))return;
   const p=pool.find(x=>x.id===id);if(!p)return;
   if(p.owner!==session&&!(S.myApp&&S.myApp.id===p.appId)){toast('✗');return}
@@ -1244,13 +1284,20 @@ window.devReview=(id,isReal)=>{
     reasonText=r==='r5'?((document.getElementById('devOther-'+id).value||'').trim()||T('r5')):T(r);
     p.devReasonCode=r;
   }
-  p.devStatus=isReal?'approved':'rejected';p.devReason=reasonText;p.devReviewer=session;p.devReviewedAt=Date.now();
-  delete p.adminVerdict;
+  const upd={...p,devStatus:isReal?'approved':'rejected',devReason:reasonText,devReviewer:session,devReviewedAt:Date.now()};
+  delete upd.adminVerdict;
+  upd.status=upd.devStatus;upd.verdict=isReal?'real':'fake';upd.reason=reasonText;
+  if(upd.stage==='day0')upd.countApplied=isReal?true:false;
+  // 寫入雲端成功才算完成：失敗不改畫面、不假裝通過
+  if(cloudReady&&cloudUser&&!isDemoProof(p)){
+    try{await cloudWrite('proofs',p.id,{...upd,shot:(upd.shot&&upd.shot.length<700000)?upd.shot:''})}
+    catch(e){logError('write','devReview',e);toast('❌ 親審未寫入雲端，未生效：'+cloudErrZh(e));return}
+  }else if(!isDemoProof(p)){toast('❌ 尚未完成雲端登入，親審未生效，請重新登入');return}
+  Object.assign(p,upd);delete p.adminVerdict;
   const r=reconcileProof(p);save();render();
   notifyUser(p.submitter,isReal?'proof-approved':'proof-rejected',(isReal?'✅ 親審通過：':'🚫 親審退回：')+(p.appName||''),isReal?('開發者判定真實'+(r.delta>0?'，已計入人數':'')+'，信用分入帳，14 天追蹤中。'):('開發者判定虛假'+(reasonText?'：'+reasonText:'')+'。可重新送出證明，或提出爭議請管理員複審。'),p.id);
   const doneMsg=r.delta>0?'🎉 人數新增 +'+r.delta+'（'+p.submitter+'）・親審通過':(isReal?'✅ 親審通過':'🚫 親審退回');
-  toast(doneMsg);
-  if(cloudReady&&cloudUser&&!isDemoProof(p))cloudWrite('proofs',p.id,{...p,shot:(p.shot&&p.shot.length<700000)?p.shot:''}).then(()=>{render();toast(doneMsg+'・☁️ 已同步雲端')}).catch(e=>toast('❌ 親審未同步雲端：'+cloudErrZh(e)));
+  toast(doneMsg+'・☁️ 已同步雲端');
 };
 window.saveConsoleCount=()=>{
   if(!S.myApp)return;
@@ -1346,24 +1393,28 @@ document.getElementById('btnConfirmJoin').onclick=async()=>{
   if(!shotHash)shotHash=await sha(shotData);
   const dup=pool.some(p=>p.shotHash===shotHash);
   const proofId='proof-'+Date.now().toString(36);
+  if(!cloudReady||!cloudUser){toast('❌ 尚未完成雲端登入，證明未送出，請重新 Google 登入');return}
   if(joinStage==='day14'){
     const t=S.myTests.find(x=>x.appId===joinId);if(!t)return;
     const a=findApp(joinId);
-    pool.push(normProof({id:proofId,submitter:session,submitterCredit:realCredit(),submitterTrust:S.trust==null?100:S.trust,owner:(a&&a.owner)||t.owner||'',appId:joinId,appName:t.name,stage:'day14',note,shot:shotData.length<400000?shotData:'',shotHash,devStatus:'pending',status:'pending',createdAt:Date.now(),dupFlag:!!dup,aiFlags:[...((shotMeta&&shotMeta.flags)||[]),...(dup?['重複截圖']:[])],aiMeta:shotMeta||null,deviceId,demo:false}));
+    const pr14=normProof({id:proofId,submitter:session,submitterCredit:realCredit(),submitterTrust:S.trust==null?100:S.trust,owner:(a&&a.owner)||t.owner||'',appId:joinId,appName:t.name,stage:'day14',note,shot:shotData.length<400000?shotData:'',shotHash,devStatus:'pending',status:'pending',createdAt:Date.now(),dupFlag:!!dup,aiFlags:[...((shotMeta&&shotMeta.flags)||[]),...(dup?['重複截圖']:[])],aiMeta:shotMeta||null,deviceId,demo:false});
+    try{await cloudWrite('proofs',proofId,pr14)}catch(e){logError('write','join day14',e);toast('❌ 證明未寫入雲端，未送出：'+cloudErrZh(e));return}
+    pool.push({...pr14,cloudSynced:true});
     notifyUser((a&&a.owner)||t.owner,'proof-pending','📥 有新證明待親審：'+t.name,session+' 送出第 14 天證明，請 48 小時內親審，逾時自動通過並扣信任分 5。',proofId);
     t.day14ProofId=proofId;t.day14Status='pending';t.finalFeedback=note;t.finalShot=shotData.length<400000?shotData:'';
-    savePool();save();cloudSync({notify:!isDemoAppId(joinId)});document.getElementById('joinModal').className='modal';render();switchTab('mine');
+    save();document.getElementById('joinModal').className='modal';render();switchTab('mine');
     toast(dup?T('dupShot'):T('finalPending'));return;
   }
   const a=findApp(joinId);if(!a)return;
-  pool.push(normProof({id:proofId,submitter:session,submitterCredit:realCredit(),submitterTrust:S.trust==null?100:S.trust,owner:a.owner||'',appId:a.id,appName:a.name,stage:'day0',note,shot:shotData.length<400000?shotData:'',shotHash,devStatus:'pending',status:'pending',createdAt:Date.now(),dupFlag:!!dup,aiFlags:[...((shotMeta&&shotMeta.flags)||[]),...(dup?['重複截圖']:[])],aiMeta:shotMeta||null,deviceId,demo:false}));
+  const pr0=normProof({id:proofId,submitter:session,submitterCredit:realCredit(),submitterTrust:S.trust==null?100:S.trust,owner:a.owner||'',appId:a.id,appName:a.name,stage:'day0',note,shot:shotData.length<400000?shotData:'',shotHash,devStatus:'pending',status:'pending',createdAt:Date.now(),dupFlag:!!dup,aiFlags:[...((shotMeta&&shotMeta.flags)||[]),...(dup?['重複截圖']:[])],aiMeta:shotMeta||null,deviceId,demo:false});
+  try{await cloudWrite('proofs',proofId,pr0)}catch(e){logError('write','join day0',e);toast('❌ 證明未寫入雲端，未送出：'+cloudErrZh(e));return}
+  pool.push({...pr0,cloudSynced:true});
   notifyUser(a.owner,'proof-pending','📥 有新證明待親審：'+a.name,session+' 下載並送出安裝截圖，請 48 小時內親審真實／虛假，逾時自動通過並扣信任分 5。',proofId);
-  savePool();
   const exist=S.myTests.find(t=>t.appId===a.id);
   const rec={appId:a.id,owner:a.owner||'',demo:false,name:a.name,start:Date.now(),lastActivity:Date.now(),note,shot:shotData.length<400000?shotData:'',checkins:[],status:'pending',day0Status:'pending',day14Status:'missing',devStatus:'pending',proofId,day0ProofId:proofId,dropped:false};
   if(exist)Object.assign(exist,rec);else S.myTests.push(rec);
-  save();cloudSync({notify:true});document.getElementById('joinModal').className='modal';render();switchTab('mine');
-  toast(dup?T('dupShot'):T('waitingDev'));
+  save();document.getElementById('joinModal').className='modal';render();switchTab('mine');
+  toast((dup?T('dupShot'):T('waitingDev'))+'・☁️ 已同步雲端');
 };
 window.checkin=id=>{
   if(!requireLogin(T('loginBtn')))return;
@@ -1517,7 +1568,6 @@ function switchTab(name){
   window.scrollTo(0,0);
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
-savePool();
 applyLang();
 if(!session){setLoginMode('login');showLogin()}
 initCloud();
