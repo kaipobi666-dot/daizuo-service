@@ -187,6 +187,26 @@ nav{background:rgba(7,10,30,.78);backdrop-filter:blur(18px) saturate(150%);-webk
 .seg button.on{background:linear-gradient(135deg,rgba(0,240,255,.22),rgba(255,42,109,.22));box-shadow:inset 0 0 0 1px rgba(0,240,255,.40)}
 .consoleGrid div{background:rgba(34,211,238,.08);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 
+
+/* v23 精簡：移除色塊遮罩根源（掃描線/glitch/drop-shadow/backdrop-blur 在裝置瀏覽器渲染成大色塊） */
+body::after{display:none!important;content:none!important;animation:none!important}
+body::before{display:none!important}
+header h1 span::before,header h1 span::after,.loginBox h1::before,.loginBox h1::after{display:none!important;content:none!important;animation:none!important}
+*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.card,.qaEntry,.loginCard,.badge,.loginBox .logo{filter:none!important}
+header{background:#070a1e!important}
+nav{background:#070a1e!important}
+.card{background:linear-gradient(160deg,#1a2448,#0a1028)!important}
+.sheet{background:#101736!important}
+.loginCard{background:linear-gradient(165deg,#1a2448,#0a1028)!important}
+main{padding-bottom:110px}
+details.help{display:inline-block;vertical-align:middle;margin-left:6px}
+details.help>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;border:1px solid rgba(103,232,249,.6);color:#67e8f9;font-weight:900;font-size:13px;line-height:1}
+details.help>summary::-webkit-details-marker{display:none}
+details.help .sub{display:block;margin-top:6px;max-width:100%}
+details.blockHelp{display:block;margin:0}
+details.blockHelp>summary{list-style:none;cursor:pointer;font-weight:700}
+details.blockHelp>summary::-webkit-details-marker{display:none}
 </style>
 </head>
 <body>
@@ -204,15 +224,15 @@ nav{background:rgba(7,10,30,.78);backdrop-filter:blur(18px) saturate(150%);-webk
 <main>
 <section class="tab on" id="tab-hall">
 <div class="notice" id="hallNotice"></div>
-<button class="full" id="btnDiag" onclick="runDiagnosis()" style="margin-bottom:12px">🩺 進度檢查（我缺什麼？下一步做什麼？）</button>
+<button class="full" id="btnDiag" onclick="runDiagnosis()" style="margin-bottom:12px">🩺 進度檢查</button>
 <div id="diagBox"></div>
 <div class="card qaEntry"><h3>🎯 Production access 答題包</h3>
-<p class="sub">14 天滿後申請正式版會問：怎麼招募、參與程度、收到什麼回饋、改了什麼、為何可上架。先備好據實範本，別臨時亂填。</p>
+
 <button class="full ghost" onclick="openQaPack()">開啟答題包入口</button></div>
 <div id="rematchBox"></div>
 <div id="hallList"></div>
 <div class="card" id="platformStats"></div>
-<h3 style="margin:18px 0 10px">⭐ 推薦 App 專區（快湊滿優先）</h3>
+<h3 style="margin:18px 0 10px">⭐ 推薦</h3>
 <div id="recommendBox"></div>
 <h3 id="wallTitle" style="margin:18px 0 10px" data-i18n="wall">🏆 成功案例牆（12 人＋14 天完成）</h3>
 <div class="wall" id="successWall"></div>
@@ -237,7 +257,7 @@ nav{background:rgba(7,10,30,.78);backdrop-filter:blur(18px) saturate(150%);-webk
 <p class="sub" data-i18n="platformReviewDesc">點開連結確認可達才核准曝光。</p>
 <div id="platformReviewBox"></div></div>
 <div class="card" id="adminErrorCard" style="display:none"><h3>🐞 錯誤日誌（管理員）</h3>
-<p class="sub">同步／登入／寫入失敗自動記錄（時間、帳號、操作、原因、裝置）。修好後按「標記已修」，用戶端只看到中文提示。</p>
+
 <div id="errorLogBox"></div></div>
 <div class="card">
 <h3 data-i18n="regTitle">🚀 登記我的 Android App</h3>
@@ -273,16 +293,16 @@ nav{background:rgba(7,10,30,.78);backdrop-filter:blur(18px) saturate(150%);-webk
 <p></p><button class="full ghost" id="btnBoostCopy" data-i18n="btnBoostCopy">複製申請內容</button>
 <p class="sub" id="boostMsg"></p></div>
 <div class="card qaEntry" id="qaPackCard"><h3>🎯 Production access 答題包</h3>
-<p class="sub">用平台親審、簽到與真實回饋當證據，逐題據實填。範本只給結構，數字與改版內容請換成你的真實紀錄；不要買假測試者、不要評分交換。</p>
+<details class="help"><summary>!</summary><span class="sub">用真實紀錄逐題填，不造假。</span></details>
 <ul><li>招募方式：封測互助平台媒合＋自己的招募管道</li><li>參與程度：opt-in 人數、連續 14 天、簽到與雙截圖</li><li>收到回饋：bug／好用／想改，附真實例子</li><li>依回饋修改：列版本與實際改動</li><li>為何可上架：穩定度、核心功能與政策申報已確認</li></ul>
 <label>可複製答題範本</label>
 <textarea id="qaOut" rows="11" placeholder="按下方按鈕產生範本…"></textarea>
 <p></p><div class="btnrow"><button onclick="genQaPack()">產生答題範本</button><button class="ghost" onclick="copyQaPack()">📋 複製答題包</button></div>
 <p class="sub" id="qaMsg"></p></div>
 <div class="card"><h3>🧰 免費上架工具</h3>
-<p class="sub">不用付費也能用：隱私權政策生成器＋上架教學。陪跑是人工代管，工具自己動手免費。</p></div>
+</div>
 <div class="card"><h3>🔒 隱私權政策生成器</h3>
-<p class="sub">填 App 名稱、開發者、聯絡信箱，產生中英政策文字，複製後自己託管成公開網址（GitHub Pages／Google Sites 皆可），再貼到 Play Console「隱私權政策」欄位。這是範本，不是法律意見；有蒐集個資請依實際情況修改。</p>
+<details class="help"><summary>!</summary><span class="sub">範本非法律意見，依實際蒐集修改，託管成公開網址貼 Play Console。</span></details>
 <label>App 名稱 *</label><input id="ppApp" placeholder="例：啵啵舒壓館-擠粉刺痘痘">
 <label>開發者／工作室名稱 *</label><input id="ppDev" placeholder="例：凱波工作室">
 <label>聯絡信箱 *</label><input id="ppEmail" type="email" placeholder="you@example.com">
@@ -311,7 +331,7 @@ nav{background:rgba(7,10,30,.78);backdrop-filter:blur(18px) saturate(150%);-webk
 <p class="sub">在 Play Console「應用程式內容→資料安全」逐項申報：蒐集／分享哪些資料（信箱、裝置 ID、廣告 ID…）、是否加密傳輸、使用者能否要求刪除。申報要跟隱私權政策、實際 SDK 一致，不一致會被退件。功能改了要同步改申報。</p></details>
 <details><summary><b>6. Production access 申請問卷</b></summary>
 <p class="sub">14 天滿後在 Play Console 申請正式版，問卷重點：如何招募測試者、測試者參與程度、收到什麼回饋、依回饋改了什麼、為什麼 App 已可正式上架。用平台的親審紀錄、簽到、回饋當證據據實填；不要買假測試者、不要評分交換，Google 查到會封號。</p></details>
-<p class="sub">卡關想找人陪跑：上方三方案（封測陪跑 NT$1,500／審核救援 NT$2,000／全套 NT$4,900），不保證湊滿或過審。</p></div>
+<p class="sub">陪跑 NT$1,500 起，不保證湊滿／過審。</p></div>
 </section>
 </main>
 <nav>
@@ -368,13 +388,13 @@ nav{background:rgba(7,10,30,.78);backdrop-filter:blur(18px) saturate(150%);-webk
 <textarea id="fbText" rows="4" placeholder="例：第一關操作順暢，但設定頁字太小"></textarea>
 <label>手機型號／Android 版本（選填，查問題用）</label>
 <input id="fbDevice" placeholder="例：Pixel 8 / Android 15">
-<p class="sub">送出後開發者在平台收件匣即時看到，也會收到站內通知；開發者回覆／標記已處理後，你在「我的測試」看得到狀態。全程平台內，不私訊、不公開你的信箱。</p>
+
 <button class="full" id="btnConfirmFeedback">送給開發者</button>
 <p></p><button class="full ghost" id="btnCancelFeedback">取消</button>
 </div></div>
 <div class="modal" id="notifyModal"><div class="sheet">
 <h3>🔔 通知中心</h3>
-<p class="sub">站內通知即時顯示。信箱通知已寫入通知佇列（Firestore notifications），寄信後端待接通後自動寄到你的登入信箱；信箱不公開給其他用戶。</p>
+<details class="help"><summary>!</summary><span class="sub">信箱寄送待接通，站內即時。</span></details>
 <div id="notifyList"></div>
 <p></p><button class="full ghost" onclick="closeNotify()">關閉</button>
 </div></div>
@@ -385,9 +405,9 @@ const ADMIN_EMAILS=['kai.pobi666@gmail.com'];
 const DAY=864e5, HOUR=36e5, GRACE_MS=72*36e5, REVIEW_MS=48*36e5, NKEY='tester-notifications-v1', AKEY='tester-accounts-v2', SKEY='tester-session-v1', LKEY='tester-last-email', PKEY='tester-proof-pool-v1', RKEY='tester-reports-v1', DKEY='tester-device-id', LANGKEY='tester-lang';
 /* ---------- i18n ---------- */
 const I={
-zh:{title:'封測互助平台',subtitle:'Google Play 封閉測試專用（Android）・先幫測別人才曝光',credit:'信用分',helping:'幫測中',myrank:'我的排名',local:'本機模式',cloud:'雲端同步',cloudOff:'雲端未啟用',
-wall:'🏆 成功案例牆（12 人＋14 天完成）',remindTitle:'🔔 掉隊提醒',adminTitle:'🛡️ 管理員複審（爭議處理）',adminDesc:'開發者親審有爭議時由管理員複審。',emptyHall:'大廳還沒有真實登記',emptyHallDesc:'這裡只顯示通過平台審核的真實封測登記。登記你的 App，成為第一個上大廳的開發者。',emptyHallBtn:'登記我的 App',
-regTitle:'🚀 登記我的 Android App',regDesc:'只收 Google Play 封閉測試（Android）。平台審核通過後新登記 72 小時免測曝光；之後持續幫測別人維持曝光，停測沉底。全程 App 內媒合，不私訊。',
+zh:{title:'封測互助平台',subtitle:'Android 封閉測試・先幫測才曝光',credit:'信用分',helping:'幫測中',myrank:'我的排名',local:'本機模式',cloud:'雲端同步',cloudOff:'雲端未啟用',
+wall:'🏆 成功案例牆（12 人＋14 天完成）',remindTitle:'🔔 掉隊提醒',adminTitle:'🛡️ 管理員複審（爭議處理）',adminDesc:'開發者親審有爭議時由管理員複審。',emptyHall:'大廳還沒有真實登記',emptyHallDesc:'尚無登記。',emptyHallBtn:'登記我的 App',
+regTitle:'🚀 登記我的 Android App',regDesc:'只收 Play 封閉測試。',
 fName:'App 名稱',fMode:'媒合模式',modeLink:'連結模式（群組＋opt-in，推薦）',modeEmail:'信箱模式（開發者加測試者信箱）',fNeed:'需要測試者人數',fHave:'Play Console 目前 opt-in 人數',btnRegister:'登記 App',
 boostTitle:'⚡ 付費加速（人工收款）',boostDesc:'填表送出後，我們以信箱確認方案與匯款方式，確認收款才開通。不接線上金流、不會假裝已付款。',boostPlan:'方案',
 planPriority:'優先曝光 NT$990／14 天（排名置頂優先配對）',planGuarantee:'保證湊滿 NT$2,900（湊不滿全額退）',planCoach:'封測陪跑 NT$1,500',planRescue:'審核被拒救援 NT$2,000',planFull:'全套上架陪跑 NT$4,900',
@@ -418,7 +438,7 @@ unexposed:'已沉底：去幫測 1 個 App 恢復曝光（停測沉底不下架�
 remove:'移除登記',deviceFlag:'⚠️ 同裝置多帳號標記',dupShot:'⚠️ 截圖與既有證明重複，已標記待複審',
 capHit:'今日信用已達上限 20',guestMode:'👀 訪客模式（只能瀏覽）',logout:'登出／切換',loginBtn:'登入',
 devReviewTitle:'👑 我的測試者（開發者親審）',devReviewDesc:'開發者看最準：下載者上傳截圖，你親自回報真實／虛假（虛假選原因），通過才計入人數。爭議由管理員複審。',
-consoleTitle:'📊 人數新增確認',consoleDesc:'填 Play Console 目前 opt-in 人數，系統對照平台親審通過人數。',platformCount:'平台親審通過',consoleCount:'Console opt-in',diffCount:'差異',saveConsole:'更新 Console 人數',consoleHint:'Console 較多＝有平台外加入；平台較多＝Console 尚未反映或有人退出。',
+consoleTitle:'📊 人數（以 Play opt-in 為準）',consoleDesc:'名額=Play opt-in；平台親審另計，差額=平台外加入。',platformCount:'平台親審通過',consoleCount:'Console opt-in',diffCount:'平台外',saveConsole:'更新 Console 人數',consoleHint:'更新後名額同步。',
 joinedAt:'加入日期',stageDay0:'第 0 天證明',stageDay14:'第 14 天證明',devLayer:'開發者親審',finalLayer:'最終判定',waitingDev:'⏳ 待開發者親審',counted:'已計入人數',notCounted:'未計入人數',noMyTesters:'還沒有人幫測你的 App。曝光後測試者送證明會出現在這裡。',
 trust:'信任分',reserve:'預備',core:'核心',seats:'名額',day0Check:'第0天截圖',day14Check:'第14天截圖＋回饋',submitFinal:'送第 14 天截圖＋文字回饋',finalPending:'⏳ 第 14 天證明待開發者親審',finalRejected:'✗ 第 14 天證明被判虛假，可重送',incomplete:'未完成：雙截圖＋文字回饋缺一不可',shotRequired:'請上傳截圖證明（雙截圖機制）',feedbackLabel:'文字回饋（bug／好用／想改）',
 report:'🚨 檢舉',platformReview:'🛡️ 平台審核（管理員）',platformReviewDesc:'點開 opt-in 與 Group 連結確認可達、是真封測，才核准曝光。假網站／有毒 app／打不開就退回。',
@@ -559,7 +579,8 @@ window.openNotify=()=>{
 };
 window.closeNotify=()=>document.getElementById('notifyModal').className='modal';
 /* ---------- feedbacks：測試者回饋/問題回報 -> 開發者收件匣 -> 回覆/已處理（雲端 feedbacks 集合） ---------- */
-let feedbacks=[];
+function help(t){return `<details class="help"><summary title="說明">!</summary><span class="sub">${t}</span></details>`}
+let feedbacks=[];let feedbacksError='';
 const FB_CATS={feedback:['好用','想改','功能建議','其他'],issue:['閃退','開不了','登入失敗','卡住／很慢','資料錯誤','其他']};
 function fbKindLabel(f){return f.kind==='issue'?'🐞 問題回報':'💬 回饋'}
 function fbSevLabel(v){return{blocking:'🔴 擋住不能用',major:'🟠 影響使用',minor:'🟡 小問題'}[v]||''}
@@ -837,9 +858,9 @@ async function initCloud(){
           },e=>{console.warn('users sync',e&&e.code);logError('snapshot','users snapshot',e)});
         }
         if(fb.fsMod.query&&fb.fsMod.where&&fb._fbEmail!==u.email){fb._fbEmail=u.email;
-          const mergeFb=snap=>{snap.forEach(d=>{const f={id:d.id,...d.data()};const i=feedbacks.findIndex(x=>x.id===f.id);if(i>=0)feedbacks[i]=f;else feedbacks.push(f)});feedbacks.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));render()};
-          fb.fsMod.onSnapshot(fb.fsMod.query(fb.fsMod.collection(fb.db,'feedbacks'),fb.fsMod.where('owner','==',u.email.toLowerCase())),mergeFb,e=>{console.warn('feedbacks inbox',e&&e.code);logError('snapshot','feedbacks inbox',e)});
-          fb.fsMod.onSnapshot(fb.fsMod.query(fb.fsMod.collection(fb.db,'feedbacks'),fb.fsMod.where('from','==',u.email.toLowerCase())),mergeFb,e=>{console.warn('feedbacks sent',e&&e.code);logError('snapshot','feedbacks sent',e)});
+          const mergeFb=snap=>{feedbacksError='';snap.forEach(d=>{const f={id:d.id,...d.data()};const i=feedbacks.findIndex(x=>x.id===f.id);if(i>=0)feedbacks[i]=f;else feedbacks.push(f)});feedbacks.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));render()};
+          fb.fsMod.onSnapshot(fb.fsMod.query(fb.fsMod.collection(fb.db,'feedbacks'),fb.fsMod.where('owner','==',u.email.toLowerCase())),mergeFb,e=>{feedbacksError=(e&&e.code)||'error';console.warn('feedbacks inbox',e&&e.code);logError('snapshot','feedbacks inbox',e);render()});
+          fb.fsMod.onSnapshot(fb.fsMod.query(fb.fsMod.collection(fb.db,'feedbacks'),fb.fsMod.where('from','==',u.email.toLowerCase())),mergeFb,e=>{feedbacksError=(e&&e.code)||'error';console.warn('feedbacks sent',e&&e.code);logError('snapshot','feedbacks sent',e);render()});
         }
         cloudSync(); // 背景自動同步：失敗只顯示小字狀態，不跳大提示
         flushErrorLogs();
@@ -1378,23 +1399,22 @@ function render(){
   const approvedApps=remoteApps.filter(a=>a&&!a.demo&&(a.reviewStatus==='approved'||a.completed===true||a.reviewStatus==='completed'));
   const inProgress=approvedApps.filter(a=>!(a.completed===true||a.reviewStatus==='completed'));
   const rate=approvedApps.length?Math.round(realCases.length/approvedApps.length*100):0;
-  document.getElementById('platformStats').innerHTML=`<h3>📊 平台歷史（真實數字，不放假案例）</h3>
-  <div class="statGrid"><div><b>${approvedApps.length}</b><span>已登記 App</span></div><div><b>${inProgress.length}</b><span>封測進行中</span></div><div><b>${realCases.length}</b><span>已完成案例</span></div><div><b>${approvedApps.length?rate+'%':'—'}</b><span>完成率（完成÷登記）</span></div></div>
-  <p class="sub">${realCases.length?'已完成案例在下方案例牆，點開看得到。':'平台剛起步，還沒有完成案例；第一個湊滿 12 人＋14 天的 App 會出現在案例牆。完成率會隨真實案例累積更新。'}</p>`;
+  document.getElementById('platformStats').innerHTML=`<h3>📊 平台歷史</h3>
+  <div class="statGrid"><div><b>${approvedApps.length}</b><span>已登記 App</span></div><div><b>${inProgress.length}</b><span>封測進行中</span></div><div><b>${realCases.length}</b><span>已完成案例</span></div><div><b>${approvedApps.length?rate+'%':'—'}</b><span>完成率</span></div></div>
+`;
   const recs=ranked().filter(a=>!a.mine).sort((x,y)=>(Math.max(0,seatsOf(x)-x.have)-Math.max(0,seatsOf(y)-y.have))||((y.trust==null?100:y.trust)-(x.trust==null?100:x.trust))||((y.credit||0)-(x.credit||0))).slice(0,3);
   document.getElementById('recommendBox').innerHTML=recs.length?recs.map(a=>{const lack=Math.max(0,seatsOf(a)-a.have);const t=S.myTests.find(x=>x.appId===a.id&&!x.dropped);
     return `<div class="card"><h3>⭐ ${esc(a.name)}</h3><div><span class="pill ${lack?'warn':'ok'}">${lack?'還缺 '+lack+' 人湊滿':'已湊滿'}</span><span class="pill gold">${T('trust')} ${a.trust==null?100:a.trust}</span><span class="pill">${coreReserveText(a)}</span></div>
-    <p class="sub">推薦理由：${lack<=3?'快湊滿，你加入就接近 14 天起算':'信任分高、進行中'}；保留 14 天幫開發者申請正式版。</p>
     <div class="btnrow">${t?`<button disabled>${t.status==='approved'?'✅ 幫測中':'⏳ 待親審'}</button>`:`<button onclick="openJoin('${a.id}')">加入測試</button>`}<button class="ghost" onclick="openFeedback('${a.id}','feedback')">💬 回饋</button><button class="ghost" onclick="shareApp('${a.id}')">🔥 集氣分享</button></div></div>`}).join('')
-    :`<div class="card"><p class="sub">目前沒有可推薦的其他 App（大廳只有你自己的或尚無登記）。登記你的 App，成為第一個被推薦的。</p></div>`;
+    :'';
   document.getElementById('successWall').innerHTML=realCases.length?realCases.map(c=>`<div class="card"><div class="badge">🏅</div><h3>${esc(c.name)}</h3><div class="sub">${esc(c.caseInfo||T('successDone'))}${c.completedAt?'<br>完成：'+new Date(c.completedAt).toLocaleDateString():''}</div><span class="pill ok">${T('successDone')}</span></div>`).join('')
-    :`<div class="card"><div class="badge">🏆</div><h3>尚無完成案例</h3><div class="sub">不放假案例。第一個完成 12 人＋連續 14 天的 App 會出現在這裡，之後開發者可申請正式版。</div></div>`;
+    :`<div class="card"><h3>🏆 尚無完成案例</h3></div>`;
   // my tests
   const nb=document.getElementById('btnNotify');
   nb.textContent=('Notification' in window&&Notification.permission==='granted')?T('notifyOn'):T('notifyBtn');
   const sentFb=mySentFeedbacks();
   document.getElementById('myFeedbackBox').innerHTML=sentFb.length?`<div class="card"><h3>💬 我送出的回饋／問題（${sentFb.length}）</h3>${sentFb.slice(0,10).map(f=>feedbackRow(f,false)).join('')}</div>`:'';
-  document.getElementById('myTests').innerHTML=(S.myTests.length?`<div class="notice">${T('trust')} <b>${S.trust==null?100:S.trust}</b>（中途離開 -20／未交最終證明 -10，公開顯示）</div>`:'')+(S.myTests.length?S.myTests.map(t=>{
+  document.getElementById('myTests').innerHTML=(S.myTests.length?`<div class="notice">${T('trust')} <b>${S.trust==null?100:S.trust}</b></div>`:'')+(S.myTests.length?S.myTests.map(t=>{
     const days=Math.floor((Date.now()-t.start)/DAY),left=Math.max(0,14-days);
     const complete=t.day0Status==='approved'&&t.day14Status==='approved'&&!!t.finalFeedback;
     const missed=Math.floor((Date.now()-(t.lastActivity||t.start))/DAY);
@@ -1424,8 +1444,8 @@ function render(){
   renderDisputes();renderVerifyBox();renderLinkBox();
   // my app + developer review (final judge) + console count check
   const box=document.getElementById('myAppBox');
-  if(S.myApp){const a=S.myApp,lack=Math.max(0,seatsOf(a)-a.have),plat=platformApprovedCount(a.id),cons=a.consoleHave==null?a.have:a.consoleHave,diff=cons-plat;
-    const mine=pool.filter(pr=>pr.appId===a.id).sort((x,y)=>y.createdAt-x.createdAt);
+  if(S.myApp){const a=S.myApp,lack=Math.max(0,seatsOf(a)-a.have),plat=platformApprovedCount(a.id),cons=a.have||0,diff=Math.max(0,cons-plat);
+    const mine=[...new Map(pool.filter(pr=>pr.appId===a.id).sort((x,y)=>y.createdAt-x.createdAt).map(pr=>[pr.submitter+'|'+pr.stage,pr])).values()];
     const statusTxt=st=>st==='approved'?'✅ '+T('real'):st==='rejected'?'🚫 '+T('fake'):st==='disputed'?'⚖️':'⏳';
     box.innerHTML=`<div class="card"><h3>${esc(a.name)}</h3>
     <div><span class="pill">${coreReserveText(a)}</span><span class="pill ${lack?'warn':'ok'}">${lack?T('lack')+' '+lack:T('full')}</span>
@@ -1437,12 +1457,12 @@ function render(){
     ${seatStrip(a)}
     <p class="sub">${a.mode==='email'?T('emailMode'):'Group: '+esc(a.group||'—')+'<br>Opt-in: '+esc(a.optin||'—')}</p>
     <div class="btnrow"><button class="ghost" onclick="shareApp('${a.id}')">🔥 集氣分享</button><button class="ghost" onclick="openQaPack()">🎯 答題包</button><button class="ghost" onclick="removeMyApp()">${T('remove')}</button></div></div>
-    <div class="card"><h3>${T('consoleTitle')}</h3><p class="sub">${T('consoleDesc')}</p>
+    <div class="card"><h3>${T('consoleTitle')}${help(T('consoleDesc'))}</h3>
     <div class="consoleGrid"><div><b id="platCount">${plat}</b><span>${T('platformCount')}</span></div><div><b id="consCount">${cons}</b><span>${T('consoleCount')}</span></div><div><b>${diff>0?'+':''}${diff}</b><span>${T('diffCount')}</span></div></div>
     <label>${T('consoleCount')}</label><input id="consoleHave" type="number" min="0" max="999" value="${cons}">
     <p></p><button class="full" onclick="saveConsoleCount()">${T('saveConsole')}</button>
-    <p class="sub">${T('consoleHint')}${a.consoleUpdatedAt?' · '+new Date(a.consoleUpdatedAt).toLocaleString():''}</p></div>
-    <div class="card"><h3>${T('devReviewTitle')}</h3><p class="sub">${T('devReviewDesc')}</p>
+${a.consoleUpdatedAt?`<p class="sub">更新 ${new Date(a.consoleUpdatedAt).toLocaleString()}</p>`:''}</div>
+    <div class="card"><h3>${T('devReviewTitle')}${help(T('devReviewDesc'))}</h3>
     ${mine.length?mine.map(pr=>`<div class="testerRow">
       <h3>${esc(pr.submitter)} <span class="pill ${pr.stage==='day14'?'gold':'grey'}">${pr.stage==='day14'?T('stageDay14'):T('stageDay0')}</span>
       <span class="pill ${pr.status==='approved'?'ok':pr.status==='rejected'||pr.status==='disputed'?'bad':'warn'}">${statusTxt(pr.status)} ${pr.stage==='day0'?(pr.countApplied?'· '+T('counted'):'· '+T('notCounted')):''}</span>${pr.dupFlag?`<span class="pill bad">${T('dupShot')}</span>`:''}</h3>
@@ -1457,8 +1477,7 @@ function render(){
     </div>`).join(''):`<p class="sub">${T('noMyTesters')}</p>`}
     </div>
     <div class="card"><h3>📥 測試者回饋與問題收件匣${myInboxFeedbacks().filter(f=>f.status==='open').length?'（待處理 '+myInboxFeedbacks().filter(f=>f.status==='open').length+'）':''}</h3>
-    <p class="sub">閃退／開不了等問題即時進來這裡，處理後回覆測試者；回饋紀錄會自動帶入答題包第 3 題。</p>
-    ${myInboxFeedbacks().length?myInboxFeedbacks().map(f=>feedbackRow(f,true)).join(''):'<p class="sub">尚無回饋。測試者在你的 App 卡片按「💬 回饋／🐞 回報問題」就會出現在這裡。</p>'}
+    ${feedbacksError?`<p class="sub">⚠️ 讀取失敗（${esc(feedbacksError)}），不是尚無回饋。</p><button class="full ghost" onclick="location.reload()">重試</button>`:myInboxFeedbacks().length?myInboxFeedbacks().map(f=>feedbackRow(f,true)).join(''):'<p class="sub">尚無回饋。</p>'}
     </div>
     <div class="card"><h3>🚀 湊滿後流程（開發者）</h3><ol class="flow">
     <li class="${a.have>=12?'done':'now'}" data-ic="${a.have>=12?'✅':'▶️'}">湊滿核心 12 人（目前 ${a.have}/12，建議 14 防掉隊）</li>
@@ -1655,7 +1674,7 @@ window.saveConsoleCount=()=>{
   if(!S.myApp)return;
   const v=Math.max(0,Math.min(999,+document.getElementById('consoleHave').value||0));
   const old=S.myApp.consoleHave==null?S.myApp.have:S.myApp.consoleHave;
-  S.myApp.consoleHave=v;S.myApp.consoleUpdatedAt=Date.now();save();render();
+  S.myApp.consoleHave=v;S.myApp.have=v;S.myApp.consoleUpdatedAt=Date.now();save();render();
   if(v>old)toast('🎉 人數新增 +'+(v-old)+'（Console '+old+' → '+v+'）');
   else toast('✓ Console '+v);
 };
