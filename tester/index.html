@@ -262,7 +262,7 @@ details.blockHelp>summary::-webkit-details-marker{display:none}
 <p class="sub" data-i18n="adminDesc">開發者親審有爭議時由管理員複審。</p>
 <div id="disputeBox"></div></div>
 <div class="card" id="adminPlatformCard" style="display:none"><h3 data-i18n="platformReview">🛡️ 平台審核（管理員）</h3>
-<p class="sub" data-i18n="platformReviewDesc">點開連結確認可達才核准曝光。</p>
+<p class="sub" data-i18n="platformReviewDesc">點開連結確認可達才核准登記；上架曝光還要先幫測通過。</p>
 <div id="platformReviewBox"></div></div>
 <div class="card" id="adminErrorCard" style="display:none"><h3>🐞 錯誤日誌（管理員）</h3>
 
@@ -271,7 +271,7 @@ details.blockHelp>summary::-webkit-details-marker{display:none}
 <h3 data-i18n="regTitle">🚀 登記我的 Android App</h3>
 <p class="sub" data-i18n="regDesc">只收 Google Play 封閉測試（Android）。登記後先幫測別人並通過開發者親審，才會出現在媒合大廳。全程 App 內媒合，不私訊。</p>
 <label data-i18n="fName">App 名稱</label><input id="fName" placeholder="例：我的記帳 App">
-<div class="notice">🛡️ 安全登記：必須填 Play 封測 opt-in 連結＋Google Group 連結，格式驗證通過、平台審核連結可達後才曝光。只從 Google Play 商店安裝，<b>不要安裝 APK 檔案</b>或不明來源程式。</div>
+<div class="notice">🛡️ 安全登記：必須填 Play 封測 opt-in 連結＋Google Group 連結，格式驗證通過、平台審核連結可達＋先幫測前一位並親審通過後才上大廳曝光。只從 Google Play 商店安裝，<b>不要安裝 APK 檔案</b>或不明來源程式。</div>
 <div id="linkFields">
 <label>Google Group 連結 *</label><input id="fGroup" placeholder="https://groups.google.com/g/your-testers">
 <label>Play 封測 opt-in 連結 *</label><input id="fOptin" placeholder="https://play.google.com/apps/testing/com.example.app">
@@ -328,7 +328,7 @@ details.blockHelp>summary::-webkit-details-marker{display:none}
 <p class="sub" id="ppMsg"></p></div>
 <div class="card"><h3>📚 上架教學（免費）</h3>
 <details><summary><b>1. 封測門檻：12 人 × 連續 14 天</b></summary>
-<p class="sub">新個人開發者帳號要申請正式版（production access），Google 要求封閉測試至少 <b>12 位測試者 opt-in 並連續 14 天</b>。湊人期不算天數，湊滿那天才開始算；中途掉到 12 人以下要補人。建議湊 14 人（核心 12＋預備 2）防掉隊。總時程約 3–5 週，先講清楚不騙人。本平台循環：登記→平台審核→72 小時免測曝光→幫測別人維持曝光→開發者親審截圖→14 天雙截圖完成。</p></details>
+<p class="sub">新個人開發者帳號要申請正式版（production access），Google 要求封閉測試至少 <b>12 位測試者 opt-in 並連續 14 天</b>。湊人期不算天數，湊滿那天才開始算；中途掉到 12 人以下要補人。建議湊 14 人（核心 12＋預備 2）防掉隊。總時程約 3–5 週，先講清楚不騙人。本平台循環：登記→平台審核→<b>先幫測前一位開發者、經他親審通過</b>→自己的 App 才上大廳曝光→14 天雙截圖完成。沒有免測曝光。</p></details>
 <details><summary><b>2. 每日簽到與掉隊規則</b></summary>
 <p class="sub">幫測者每天打開 App 簽到 +2 信用，連續天數公開顯示。2 天未簽到警告、3 天未簽到標記掉隊並自動補媒合，信任分 -20。開發者看得到誰可靠，信用越高大廳排名越前。</p></details>
 <details><summary><b>3. 回饋怎麼寫才有用</b></summary>
@@ -410,12 +410,12 @@ details.blockHelp>summary::-webkit-details-marker{display:none}
 <script src="firebase-config.js?v=6"></script>
 <script>
 const ADMIN_EMAILS=['kai.pobi666@gmail.com'];
-const DAY=864e5, HOUR=36e5, GRACE_MS=72*36e5, REVIEW_MS=48*36e5, NKEY='tester-notifications-v1', AKEY='tester-accounts-v2', SKEY='tester-session-v1', LKEY='tester-last-email', PKEY='tester-proof-pool-v1', RKEY='tester-reports-v1', DKEY='tester-device-id', LANGKEY='tester-lang';
+const DAY=864e5, HOUR=36e5, HELP_FIRST_EPOCH=1798191300000, REVIEW_MS=48*36e5, NKEY='tester-notifications-v1', AKEY='tester-accounts-v2', SKEY='tester-session-v1', LKEY='tester-last-email', PKEY='tester-proof-pool-v1', RKEY='tester-reports-v1', DKEY='tester-device-id', LANGKEY='tester-lang';
 /* ---------- i18n ---------- */
 const I={
 zh:{title:'封測互助平台',subtitle:'Android 封閉測試・先幫測才曝光',credit:'信用分',helping:'幫測中',myrank:'我的排名',local:'本機模式',cloud:'雲端同步',cloudOff:'雲端未啟用',
-wall:'🏆 成功案例牆（12 人＋14 天完成）',remindTitle:'🔔 掉隊提醒',adminTitle:'🛡️ 管理員複審（爭議處理）',adminDesc:'開發者親審有爭議時由管理員複審。',emptyHall:'大廳還沒有真實登記',emptyHallDesc:'尚無登記。',emptyHallBtn:'登記我的 App',
-regTitle:'🚀 登記我的 Android App',regDesc:'只收 Play 封閉測試。',
+wall:'🏆 成功案例牆（12 人＋14 天完成）',remindTitle:'🔔 掉隊提醒',adminTitle:'🛡️ 管理員複審（爭議處理）',adminDesc:'開發者親審有爭議時由管理員複審。',emptyHall:'大廳還沒有真實登記',emptyHallDesc:'只有先幫測通過的 App 才會出現在大廳。登記你的 App，再先幫測前一位。',emptyHallBtn:'登記我的 App',
+regTitle:'🚀 登記我的 Android App',regDesc:'只收 Play 封閉測試（Android）。登記＋平台審核後，先幫測前一位開發者、經他親審通過，你的 App 才上大廳曝光。全程 App 內媒合，不私訊。',
 fName:'App 名稱',fMode:'媒合模式',modeLink:'連結模式（群組＋opt-in，推薦）',modeEmail:'信箱模式（開發者加測試者信箱）',fNeed:'需要測試者人數',fHave:'Play Console 目前 opt-in 人數',btnRegister:'登記 App',
 boostTitle:'⚡ 付費加速（人工收款）',boostDesc:'填表送出後，我們以信箱確認方案與匯款方式，確認收款才開通。不接線上金流、不會假裝已付款。',boostPlan:'方案',
 planPriority:'優先曝光 NT$990／14 天（排名置頂優先配對）',planGuarantee:'保證湊滿 NT$2,900（湊不滿全額退）',planCoach:'封測陪跑 NT$1,500',planRescue:'審核被拒救援 NT$2,000',planFull:'全套上架陪跑 NT$4,900',
@@ -425,7 +425,7 @@ loginTag:'Google Play 封閉測試專用（Android）<br>先幫測別人，你�
 login:'登入',register:'註冊',password:'密碼',guest:'👀 先訪客瀏覽媒合大廳',shotLabel:'安裝截圖證明（上傳，由該 App 開發者親審）',noteLabel:'一句話真實使用心得',
 btnJoin:'送出證明，等待開發者親審',cancel:'取消',mine:'我的 App',people:'人',lack:'還缺',full:'已湊滿 🎉',joinBtn:'加入測試，幫他湊人',
 pending:'⏳ 證明待開發者親審',approved:'✓ 已加入測試（14 天追蹤中）',rejected:'✗ 證明被判虛假，可重新送出',
-hallNotice:'規則：<b>新登記 72 小時免測曝光；之後要有進行中的幫測才持續曝光，停測沉底（不下架）</b>，信用越高排名越前。下載者上傳截圖，開發者 48 小時內親審真實／虛假，逾時自動通過。媒合走 App 內，不私訊。<b>只從 Play 商店安裝，不要裝 APK。</b>',
+hallNotice:'規則：<b>先幫測前一位開發者、經他親審通過，你的 App 才上大廳曝光；沒有免測曝光</b>。信用越高排名越前。下載者上傳截圖，開發者 48 小時內親審真實／虛假，逾時自動通過。媒合走 App 內，不私訊。<b>只從 Play 商店安裝，不要裝 APK。</b>',
 
 remindDesc:'每日簽到追蹤 14 天；2 天未簽到警告、3 天未簽到標記掉隊並自動補媒合（大廳缺人即時反映）。本機提醒用瀏覽器通知，非伺服器推播。',
 notifyBtn:'開啟本機提醒通知',notifyOn:'✓ 本機提醒已開啟（非伺服器推播）',
@@ -441,16 +441,16 @@ r1:'截圖不是這個 app',r2:'看不出有安裝開啟',r3:'重複截圖',r4:'
 submitter:'提交者',forApp:'幫測 App',note:'心得',noShot:'（無截圖，僅心得）',
 checkin:'今日打開簽到 +2 信用',checked:'今天已簽到',daysLeft:'還剩',dayOf:'第',days:'天',doneBadge:'14 天完成，徽章到手！',
 warnMiss:'⚠️ 已 {n} 天未簽到，再不打開將標記掉隊',dropped:'✗ 已掉隊（3 天未簽到），已自動補媒合，大廳缺人已更新',
-noTests:'還沒幫測任何 App',noTestsDesc:'去媒合大廳加入測試：72 小時免測期後，要有進行中的幫測才持續曝光，停測會沉底。',
-unexposed:'已沉底：去幫測 1 個 App 恢復曝光（停測沉底不下架）',exposed:'曝光中・排名',noMyApp:'尚未登記 App。登記並通過平台審核後，72 小時免測曝光，之後持續幫測維持曝光。',
+noTests:'還沒幫測任何 App',noTestsDesc:'去媒合大廳先幫測 1 個 App，經該開發者親審通過後，你的 App 才上大廳曝光。',
+unexposed:'未上架：先幫測 1 個 App 並經開發者親審通過',exposed:'曝光中・排名',noMyApp:'尚未登記 App。登記並通過平台審核後，先幫測前一位開發者、經他親審通過，你的 App 才上大廳曝光。',
 remove:'移除登記',deviceFlag:'⚠️ 同裝置多帳號標記',dupShot:'⚠️ 截圖與既有證明重複，已標記待複審',
 capHit:'今日信用已達上限 20',guestMode:'👀 訪客模式（只能瀏覽）',logout:'登出／切換',loginBtn:'登入',
 devReviewTitle:'👑 我的測試者（開發者親審）',devReviewDesc:'開發者看最準：下載者上傳截圖，你親自回報真實／虛假（虛假選原因），通過才計入人數。爭議由管理員複審。',
 consoleTitle:'📊 人數（以 Play opt-in 為準）',consoleDesc:'名額=Play opt-in；平台親審另計，差額=平台外加入。',platformCount:'平台親審通過',consoleCount:'Console opt-in',diffCount:'平台外',saveConsole:'更新 Console 人數',consoleHint:'更新後名額同步。',
 joinedAt:'加入日期',stageDay0:'第 0 天證明',stageDay14:'第 14 天證明',devLayer:'開發者親審',finalLayer:'最終判定',waitingDev:'⏳ 待開發者親審',counted:'已計入人數',notCounted:'未計入人數',noMyTesters:'還沒有人幫測你的 App。曝光後測試者送證明會出現在這裡。',
 trust:'信任分',reserve:'預備',core:'核心',seats:'名額',day0Check:'第0天截圖',day14Check:'第14天截圖＋回饋',submitFinal:'送第 14 天截圖＋文字回饋',finalPending:'⏳ 第 14 天證明待開發者親審',finalRejected:'✗ 第 14 天證明被判虛假，可重送',incomplete:'未完成：雙截圖＋文字回饋缺一不可',shotRequired:'請上傳截圖證明（雙截圖機制）',feedbackLabel:'文字回饋（bug／好用／想改）',
-report:'🚨 檢舉',platformReview:'🛡️ 平台審核（管理員）',platformReviewDesc:'點開 opt-in 與 Group 連結確認可達、是真封測，才核准曝光。假網站／有毒 app／打不開就退回。',
-reviewPending:'⏳ 待平台審核（連結確認後才曝光）',reviewApproved:'✓ 平台審核通過',reviewRejected:'✗ 平台審核退回，請修正連結後重新登記',delisted:'🚫 檢舉達門檻，已下架待複審',approveListing:'核准曝光',rejectListing:'退回',restoreListing:'複審通過，恢復上架',noPlatformReview:'目前沒有待審核／下架 App。',
+report:'🚨 檢舉',platformReview:'🛡️ 平台審核（管理員）',platformReviewDesc:'點開 opt-in 與 Group 連結確認可達、是真封測，才核准登記（上架還要先幫測通過）。假網站／有毒 app／打不開就退回。',
+reviewPending:'⏳ 待平台審核（通過後先幫測才上架）',reviewApproved:'✓ 平台審核通過',reviewRejected:'✗ 平台審核退回，請修正連結後重新登記',delisted:'🚫 檢舉達門檻，已下架待複審',approveListing:'核准登記',rejectListing:'退回',restoreListing:'複審通過，恢復上架',noPlatformReview:'目前沒有待審核／下架 App。',
 badOptin:'opt-in 連結格式不對：須為 https://play.google.com/apps/testing/套件名',badGroup:'Group 連結格式不對：須為 https://groups.google.com/g/群組名',onlyPlay:'只從 Google Play 商店安裝，不要安裝 APK 檔案或不明來源程式。',
 serviceHtml:`<div class="card"><h3>封測陪跑</h3><div class="price">NT$1,500<span class="sub">／一個 App</span></div><ul><li>封閉測試湊測試者協助</li><li>互測媒合</li><li>14 天代管提醒</li><li>截圖證明追蹤與進度回報</li></ul></div>
 <div class="card"><h3>審核被拒救援（iOS 諮詢）</h3><div class="price">NT$2,000<span class="sub">／一次被拒</span></div><ul><li>看拒絕信找真因（iOS / Android 皆可）</li><li>商店截圖 / 文案修改方向</li><li>申訴回覆代寫（中英對照）</li><li>重送前檢查清單</li></ul></div>
@@ -458,7 +458,7 @@ serviceHtml:`<div class="card"><h3>封測陪跑</h3><div class="price">NT$1,500<
 <p class="sub">不保證湊滿人數、不保證過審；不買假測試者、不刷評價。</p>
 <a href="https://kaipobi666-dot.github.io/daizuo-service/#app-launch" target="_blank" rel="noopener"><button class="full">前往陪跑服務頁諮詢</button></a>`},
 en:{title:'Closed Test Exchange',subtitle:'Google Play closed testing only (Android) · Test others first to get listed',credit:'Credit',helping:'Testing',myrank:'My rank',local:'Local mode',cloud:'Cloud sync',cloudOff:'Cloud off',
-wall:'🏆 Success Wall (12 testers + 14 days done)',remindTitle:'🔔 Dropout reminders',adminTitle:'🛡️ Admin review (disputes)',adminDesc:'Disputed developer reviews go to admin.',emptyHall:'No real listings yet',emptyHallDesc:'Only platform-approved real closed tests appear here. Register your app to be the first in the hall.',emptyHallBtn:'Register my app',
+wall:'🏆 Success Wall (12 testers + 14 days done)',remindTitle:'🔔 Dropout reminders',adminTitle:'🛡️ Admin review (disputes)',adminDesc:'Disputed developer reviews go to admin.',emptyHall:'No real listings yet',emptyHallDesc:'Only apps whose owners tested someone first and passed review appear here.',emptyHallBtn:'Register my app',
 regTitle:'🚀 Register my Android app',regDesc:'Google Play closed tests only (Android). Test someone else and pass developer review to appear in the hall. All matching in-app, no DMs.',
 fName:'App name',fMode:'Matching mode',modeLink:'Link mode (Group + opt-in, recommended)',modeEmail:'Email mode (developer adds tester emails)',fNeed:'Testers needed',fHave:'Current Play Console opt-ins',btnRegister:'Register app',
 boostTitle:'⚡ Paid boost (manual payment)',boostDesc:'Submit the form and we confirm plan and payment by email. Activated only after payment is confirmed. No fake online checkout.',boostPlan:'Plan',
@@ -469,7 +469,7 @@ loginTag:'Google Play closed testing only (Android)<br>Test others first · Deve
 login:'Log in',register:'Register',password:'Password',guest:'👀 Browse as guest',shotLabel:'Install screenshot proof (reviewed by the app developer)',noteLabel:'One-line real usage note',
 btnJoin:'Submit proof for developer review',cancel:'Cancel',mine:'My app',people:'testers',lack:'Need',full:'Full 🎉',joinBtn:'Join test, help fill',
 pending:'⏳ Proof pending developer review',approved:'✓ Joined (14-day tracking)',rejected:'✗ Proof judged fake, resubmit',
-hallNotice:'Rule: <b>new listings get 72h free exposure; after that keep an active test to stay listed — stop testing and you sink (not delisted)</b>. Higher credit ranks higher. Developers review within 48h or proof auto-approves. All matching in-app, no DMs.',
+hallNotice:'Rule: <b>test a previous developer first and pass their review before your app is listed — no free exposure</b>. Higher credit ranks higher. Developers review within 48h or proof auto-approves. All matching in-app, no DMs.',
 remindDesc:'Daily check-in for 14 days; 2 missed days = warning, 3 = dropout + auto re-matching (hall updates instantly). Local browser notifications, not server push.',
 notifyBtn:'Enable local reminder notifications',notifyOn:'✓ Local reminders on (not server push)',
 googleOff:'Google sign-in needs the cloud backend (Firebase Auth). Local mode for now — use email/password or browse as guest.',
@@ -493,7 +493,7 @@ consoleTitle:'📊 Tester count check',consoleDesc:'Enter current Play Console o
 joinedAt:'Joined',stageDay0:'Day 0 proof',stageDay14:'Day 14 proof',devLayer:'Developer review',finalLayer:'Final',waitingDev:'⏳ Waiting for developer review',counted:'Counted',notCounted:'Not counted',noMyTesters:'No one has tested your app yet. Proofs will appear here.',
 trust:'Trust',reserve:'reserve',core:'core',seats:'seats',day0Check:'Day 0 screenshot',day14Check:'Day 14 screenshot + feedback',submitFinal:'Submit day 14 screenshot + feedback',finalPending:'⏳ Day 14 proof waiting for developer',finalRejected:'✗ Day 14 proof judged fake, resubmit',incomplete:'Incomplete: both screenshots + feedback required',shotRequired:'Upload screenshot proof (dual-proof rule)',feedbackLabel:'Written feedback (bugs / works / changes)',
 report:'🚨 Report',platformReview:'🛡️ Platform review (admin)',platformReviewDesc:'Open opt-in and Group links to confirm reachable and genuine before approving. Reject fake sites, toxic apps, or broken links.',
-reviewPending:'⏳ Platform review pending',reviewApproved:'✓ Platform approved',reviewRejected:'✗ Platform rejected — fix links and re-register',delisted:'🚫 Reported by 3+ users, delisted pending re-review',approveListing:'Approve listing',rejectListing:'Reject',restoreListing:'Restore listing',noPlatformReview:'No pending or delisted apps.',
+reviewPending:'⏳ Platform review pending (test first to get listed)',reviewApproved:'✓ Platform approved',reviewRejected:'✗ Platform rejected — fix links and re-register',delisted:'🚫 Reported by 3+ users, delisted pending re-review',approveListing:'Approve registration',rejectListing:'Reject',restoreListing:'Restore listing',noPlatformReview:'No pending or delisted apps.',
 badOptin:'Bad opt-in link: must be https://play.google.com/apps/testing/<package>',badGroup:'Bad Group link: must be https://groups.google.com/g/<group>',onlyPlay:'Install only from Google Play. Never install APK files or unknown sources.',
 serviceHtml:`<div class="card"><h3>Closed-test coaching</h3><div class="price">NT$1,500<span class="sub"> / app</span></div><ul><li>Tester recruiting help</li><li>Mutual-test matching</li><li>14-day managed reminders</li><li>Screenshot proof tracking</li></ul></div>
 <div class="card"><h3>Rejection rescue (iOS consulting)</h3><div class="price">NT$2,000<span class="sub"> / rejection</span></div><ul><li>Read the rejection letter, find the real cause</li><li>Screenshot / copy fix direction</li><li>Appeal drafting (EN/ZH)</li><li>Resubmission checklist</li></ul></div>
@@ -897,6 +897,7 @@ async function initCloud(){
     }).catch(e=>{localStorage.removeItem('tester-google-redirect-at');showLoginFallback(authErrZh(e))});
     authMod.onAuthStateChanged(fb.auth,u=>{
       cloudUser=u;updateCloudLabel();
+      if(window.__subscribeScoped)window.__subscribeScoped(u); // v25 登入狀態改變即換 scoped 訂閱
       if(u&&u.email){localStorage.removeItem('tester-google-redirect-at');
         if(!accounts[u.email])accounts[u.email]={hash:'google',data:freshData(),createdAt:Date.now(),deviceId};
         if(session!==u.email)enterSession(u.email);else{S=loadData();if(appsSnapshotLoaded)applyAppsSnapshot();render()}
@@ -934,42 +935,58 @@ async function initCloud(){
         }
       }
     });
-    fsMod.onSnapshot(fsMod.collection(fb.db,'proofs'),snap=>{
-      const remote=[];snap.forEach(d=>remote.push(normProof({id:d.id,...d.data(),cloudSynced:true})));
-      // 雲端全替換；僅保留尚未上雲的舊版待送證明（outbox），上雲後即由雲端版取代
-      const outbox=legacyPool.filter(x=>x.submitter===session&&x.status==='pending'&&!x.cloudSynced&&!remote.some(r=>r.id===x.id));
-      pool=[...remote,...outbox];
-      deriveFromProofs();render();
-      if(outbox.length)scheduleCloudSync();
-    },e=>{console.warn('proofs sync',e&&e.code);logError('snapshot','proofs snapshot',e)});
-    fsMod.onSnapshot(fsMod.collection(fb.db,'apps'),snap=>{
-      appsSnapshotLoaded=true;appsSnapshotError='';
-      remoteApps=[];snap.forEach(d=>{const a={...d.data()};a._docId=d.id;a.id=a.id||d.id;a.mine=(a.owner===session);remoteApps.push(a)});
-      // 大廳只顯示 Firestore 真登記（無示範資料）；本人全部 App 逐筆合併（舊 id=uid、新 id=uid__appId 都認）
-      applyAppsSnapshot();persistLocal();
-      render();
-    },e=>{console.warn('apps sync',e&&e.code);logError('snapshot','apps snapshot',e);appsSnapshotLoaded=true;appsSnapshotError=(e&&e.code)||'unknown';render()});
-    if(fb.fsMod.query&&fb.fsMod.where){
-      const nq=fb.fsMod.query(fsMod.collection(fb.db,'notifications'),fb.fsMod.where('to','==',(session||'').toLowerCase()));
-      fsMod.onSnapshot(nq,snap=>{notifications=[];snap.forEach(d=>notifications.push({id:d.id,...d.data()}));notifications.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));updateBell();render()},e=>{console.warn('notifications sync',e&&e.code);logError('snapshot','notifications snapshot',e)});
-    }
-    if(fb.fsMod.query&&fb.fsMod.where){
-      const tq=fb.fsMod.query(fsMod.collection(fb.db,'tests'),fb.fsMod.where('tester','==',(session||'').toLowerCase()));
-      fsMod.onSnapshot(tq,snap=>{
-        const remote=[];snap.forEach(d=>{const t={...d.data()};delete t.tester;remote.push(t)});
-        // 雲端 tests 為準；本機剛送出未上雲者保留，狀態再由 proofs 派生校正
-        const localOnly=S.myTests.filter(t=>!remote.some(r=>r.appId===t.appId));
-        S.myTests=[...remote.map(t=>{const l=S.myTests.find(x=>x.appId===t.appId);return{...t,shot:(l&&l.shot)||t.shot||'',finalShot:(l&&l.finalShot)||t.finalShot||''}}),...localOnly];
+    // v25 權限收斂：訂閱依登入狀態 scoped query（rules 同步收斂，整集合讀取會被拒）
+    // apps：已核准（大廳）＋本人全部狀態；管理員全部。proofs：本人提交＋本人親審；管理員全部。
+    // tests：本人。reports：登入者（大廳檢舉計數）。訪客只訂閱已核准 apps。
+    window.__subscribeScoped=u=>{
+      for(const un of (fb._scopedUnsubs||[])){try{un()}catch(e){}}
+      fb._scopedUnsubs=[];
+      const sub=(q,fn,tag)=>{fb._scopedUnsubs.push(fsMod.onSnapshot(q,fn,e=>{console.warn(tag+' sync',e&&e.code);logError('snapshot',tag+' snapshot',e)}))};
+      const mergeApps=(tag)=>snap=>{
+        appsSnapshotLoaded=true;appsSnapshotError='';
+        const seen=new Map(remoteApps.filter(a=>a._src!==tag).map(a=>[a._docId,a]));
+        snap.forEach(d=>{const a={...d.data()};a._docId=d.id;a._src=tag;a.id=a.id||d.id;a.mine=(a.owner===session);seen.set(d.id,a)});
+        remoteApps=[...seen.values()];
+        applyAppsSnapshot();persistLocal();render();
+      };
+      const mergeProofs=(tag)=>snap=>{
+        const seen=new Map(pool.filter(p=>p._src&&p._src!==tag).map(p=>[p.id,p]));
+        snap.forEach(d=>{const p=normProof({id:d.id,...d.data(),cloudSynced:true});p._src=tag;seen.set(d.id,p)});
+        const outbox=legacyPool.filter(x=>x.submitter===session&&x.status==='pending'&&!x.cloudSynced&&!seen.has(x.id));
+        pool=[...seen.values(),...outbox];
         deriveFromProofs();render();
-      },e=>{console.warn('tests sync',e&&e.code);logError('snapshot','tests snapshot',e)});
-    }
-    fsMod.onSnapshot(fsMod.collection(fb.db,'reports'),snap=>{
-      reports={};
-      snap.forEach(d=>{const r=d.data();if(!r.appId||!r.by)return;
-        reports[r.appId]=reports[r.appId]||[];
-        if(!reports[r.appId].some(x=>x.by===r.by))reports[r.appId].push({by:r.by,reason:r.reason,at:r.at})});
-      render();
-    },e=>{console.warn('reports sync',e&&e.code);logError('snapshot','reports snapshot',e)});
+        if(outbox.length)scheduleCloudSync();
+      };
+      const col=n=>fsMod.collection(fb.db,n), wh=(f,v)=>fsMod.where(f,'==',v), qu=(c,...w)=>fsMod.query(c,...w);
+      const admin=u&&ADMIN_EMAILS.includes((u.email||'').toLowerCase());
+      if(admin){
+        sub(col('apps'),mergeApps('apps-all'),'apps');
+        sub(col('proofs'),mergeProofs('proofs-all'),'proofs');
+      }else{
+        sub(qu(col('apps'),wh('reviewStatus','approved')),mergeApps('apps-approved'),'apps');
+        if(u&&u.email)sub(qu(col('apps'),wh('owner',u.email.toLowerCase())),mergeApps('apps-mine'),'apps-mine');
+        if(u&&u.email){
+          sub(qu(col('proofs'),wh('submitter',u.email.toLowerCase())),mergeProofs('proofs-mine'),'proofs-mine');
+          sub(qu(col('proofs'),wh('owner',u.email.toLowerCase())),mergeProofs('proofs-inbox'),'proofs-inbox');
+        }else{pool=[];}
+      }
+      if(u&&u.email&&fsMod.query&&fsMod.where){
+        sub(qu(col('tests'),wh('tester',u.email.toLowerCase())),snap=>{
+          const remote=[];snap.forEach(d=>{const t={...d.data()};delete t.tester;remote.push(t)});
+          const localOnly=S.myTests.filter(t=>!remote.some(r=>r.appId===t.appId));
+          S.myTests=[...remote.map(t=>{const l=S.myTests.find(x=>x.appId===t.appId);return{...t,shot:(l&&l.shot)||t.shot||'',finalShot:(l&&l.finalShot)||t.finalShot||''}}),...localOnly];
+          deriveFromProofs();render();
+        },'tests');
+        sub(col('reports'),snap=>{
+          reports={};
+          snap.forEach(d=>{const r=d.data();if(!r.appId||!r.by)return;
+            reports[r.appId]=reports[r.appId]||[];
+            if(!reports[r.appId].some(x=>x.by===r.by))reports[r.appId].push({by:r.by,reason:r.reason,at:r.at})});
+          render();
+        },'reports');
+      }
+    };
+    window.__subscribeScoped(cloudUser);
   }catch(e){cloudReady=false;console.warn('cloud init',e);logError('sync','cloud init',e)}
   updateCloudLabel();applyLang();
 }
@@ -1023,7 +1040,11 @@ async function cloudSync(opts){
         }
         const docId=mineRemote?mineRemote._docId:appDocIdFor(cloudUser.uid,app);
         app.docId=docId;
-        const _tier=exposureTier(app);const payload={...app,docId,credit:realCredit(),owner:session,ownerEmail:session,ownerUid:cloudUser.uid,exposed:_tier!=='sunken',exposureState:_tier,helpingActive:hasActiveHelp(),registeredAt:app.registeredAt||app.updatedAt||Date.now(),updatedAt:Date.now()};
+        const _tier=exposureTier(app);const payload={...app,docId,owner:session,ownerEmail:session,ownerUid:cloudUser.uid,exposed:(_tier==='active'||_tier==='seed'||_tier==='admin'),exposureState:_tier,helpingActive:hasActiveHelp(),helpedApproved:helpedApproved(),updatedAt:Date.now()};
+        if(mineRemote){ // v25 rules 鎖定欄位：更新不送 credit/trust/boostUntil/registeredAt（防刷排名/重置曝光）
+          delete payload.credit;delete payload.trust;delete payload.boostUntil;delete payload.registeredAt;
+          if(remoteStatus==='approved'&&!freshReRegister){payload.name=mineRemote.name;payload.group=mineRemote.group;payload.optin=mineRemote.optin} // 核准後改連結須重登記回待審，背景同步不覆寫
+        }else{payload.credit=realCredit();payload.registeredAt=app.registeredAt||app.updatedAt||Date.now()}
         delete payload._docId;delete payload.pendingUpload;delete payload.cloudSynced;delete payload.mine;
         delete payload.reviewStatus;delete payload.reviewedAt;delete payload.approvedAt;delete payload.reRegisterAt;
         if(!mineRemote||freshReRegister){payload.reviewStatus='pending';if(app.reRegisterAt)payload.reRegisterAt=app.reRegisterAt}
@@ -1043,7 +1064,7 @@ async function cloudSync(opts){
       if(isDemoProof(pr))continue; // 示範證明不上傳（舊版幫測示範 app 的 proof 沒標 demo，靠 appId/owner 擋）
       // 親審/逾時自動通過結果補寫雲端（離線或雲端未就緒時不遺失）
       if(!pr.reviewCloudSynced&&pr.devStatus!=='pending'&&(pr.owner===session||(pr.autoApproved&&pr.submitter===session))){
-        const ok=await tryWrite('proofs',pr.id,{...pr,shot:(pr.shot&&pr.shot.length<700000)?pr.shot:''});
+        const ok=await tryWrite('proofs',pr.id,{status:pr.status,devStatus:pr.devStatus,devReason:pr.devReason||'',devReasonCode:pr.devReasonCode||'',devReviewer:pr.devReviewer||'',devReviewedAt:pr.devReviewedAt||0,verdict:pr.verdict||'',reason:pr.reason||'',countApplied:!!pr.countApplied,autoApproved:!!pr.autoApproved,reviewCloudSynced:true});
         if(ok)pr.reviewCloudSynced=true;
         continue;
       }
@@ -1054,7 +1075,7 @@ async function cloudSync(opts){
       if(ok){pr.cloudSynced=true;legacyPool=legacyPool.filter(x=>x.id!==pr.id)}
     }
     savePool();
-    for(const n of notifications){if(n.from===(session||'').toLowerCase()&&!n.cloudSynced){const ok=await tryWrite('notifications',n.id,n);if(ok)n.cloudSynced=true}}
+    for(const n of notifications){if(n.from===(session||'').toLowerCase()&&!n.cloudSynced){try{await cloudWrite('notifications',n.id,n);n.cloudSynced=true}catch(e){/* 已存在文件寄件者不可改，屬正常 */}}}
     saveNotifications();
     for(const appId of Object.keys(reports)){
       if(isDemoAppId(appId))continue; // 示範 app 檢舉不上傳
@@ -1302,27 +1323,29 @@ window.linkGoogle=async()=>{
     if(btn)btn.disabled=false}
 };
 /* ---------- hall / ranking ---------- */
-function helpedApproved(){return S.myTests.some(t=>t.status==='approved'&&!isDemoTest(t))}
+function helpedApproved(){return S.myTests.some(t=>t.status==='approved'&&!isDemoTest(t))||pool.some(pr=>pr.submitter===session&&pr.status==='approved'&&!isDemoProof(pr))}
 function hasActiveHelp(){return S.myTests.some(t=>!isDemoTest(t)&&!t.dropped&&(t.status==='approved'||t.status==='pending')&&Date.now()-t.start<14*DAY)}
-function graceUntilOf(a){const base=a.registeredAt||a.approvedAt||a.reviewedAt||a.updatedAt||0;return base?base+GRACE_MS:0}
+// v26 先幫測後上架（2026-12-25 用戶定案，取代 72h 免測）：
+// 新登記者須先幫測前一位開發者、經該開發者親審通過（48h 逾時自動通過亦算），自己的 App 才進大廳。
+// 規則生效前已平台核准者保留曝光（第一批被幫測對象，否則大廳全空、無人可先幫測形成死結）。
+function isSeedListing(a){const base=a.approvedAt||a.registeredAt||0;return base>0&&base<HELP_FIRST_EPOCH}
 function exposureTier(a){
   if(!a)return'hidden';
-  if(ADMIN_EMAILS.includes((a.owner||session||'').toLowerCase())&&(a.mine||a.owner===session||ADMIN_EMAILS.includes((a.owner||'').toLowerCase())))return'admin';
   if(a.mine||(a.owner&&a.owner===session)){
-    if(Date.now()<graceUntilOf(a))return'grace72';
-    return hasActiveHelp()?'active':'sunken';
+    if(isSeedListing(a))return'seed';
+    return helpedApproved()?'active':'locked';
   }
-  if(a.exposureState)return a.exposureState;
-  if(Date.now()<graceUntilOf(a))return'grace72';
-  return a.exposed===true?'active':'sunken';
+  if(isSeedListing(a))return'seed';
+  if(a.helpedApproved===true||a.exposureState==='active')return'active';
+  return'locked';
 }
 function appExposed(a){if(!a||a.reviewStatus!=='approved'||reportCount(a.id)>=3)return false;
-  return true} // 停測沉底不下架：核准即進大廳，排名決定前後
+  const tier=exposureTier(a);return tier==='active'||tier==='seed'}
 function exposurePill(a){
   const tier=exposureTier(a);
-  if(tier==='grace72'){const h=Math.max(0,Math.ceil((graceUntilOf(a)-Date.now())/HOUR));return`<span class="pill ok">🆕 72h免測曝光剩 ${h}h</span>`}
-  if(tier==='active')return`<span class="pill ok">▶️ 幫測中曝光</span>`;
-  if(tier==='sunken')return`<span class="pill bad">⬇️ 已沉底：停測中</span>`;
+  if(tier==='seed')return`<span class="pill ok">🌱 先行上架</span>`;
+  if(tier==='active')return`<span class="pill ok">✅ 已幫測通過・曝光中</span>`;
+  if(tier==='locked')return`<span class="pill bad">🔒 未上架：先幫測通過</span>`;
   return'';
 }
 function exposed(a){return appExposed(a||S.myApp)}
@@ -1334,7 +1357,7 @@ function ranked(){
   for(const a of S.apps.filter(a=>!a.mine&&appExposed(a))){if(!seen.has(a.id)){seen.add(a.id);list.push(a)}}
   for(const a of myAppsList())if(appExposed(a)&&!seen.has(a.id)){seen.add(a.id);list.push(a)}
   const boost=S.myTests.filter(t=>t.status==='approved'&&!isDemoTest(t)).length*8;
-  const score=a=>((a.boostUntil&&a.boostUntil>Date.now())?1e6:0)+(exposureTier(a)==='sunken'?-1e5:0)+(a.need-a.have)*10+(a.credit||0)+(a.mine?boost:0);
+  const score=a=>((a.boostUntil&&a.boostUntil>Date.now())?1e6:0)+(exposureTier(a)==='locked'?-1e5:0)+(a.need-a.have)*10+(a.mine?boost:0); // v25 排名不採自填 credit
   return list.sort((a,b)=>score(b)-score(a));
 }
 function myRank(id){const r=ranked().findIndex(a=>a.mine&&(id?a.id===id:true));return r<0?'—':'#'+(r+1)}
@@ -1383,7 +1406,7 @@ function checkAutoApprove(){
         // 開發者信任 -5 由其裝置依 proof.autoApproved 派生/人工處理，不改別人本機
         notifyUser(p.submitter,'proof-auto-approved','✅ 證明逾時自動通過：'+(p.appName||''),'開發者 48 小時未親審，系統自動通過'+(r.delta>0?'，已計入人數':'')+'，信用分已入帳。',p.id);
         notifyUser(p.owner,'review-timeout','⏰ 親審逾時自動通過：'+(p.appName||''),'你 48 小時未親審 '+p.submitter+' 的證明，已自動通過計入人數，信任分 -5。下次請在 48 小時內親審。',p.id);
-        if(cloudReady&&cloudUser)cloudWrite('proofs',p.id,{...p,shot:(p.shot&&p.shot.length<700000)?p.shot:''}).then(()=>{p.reviewCloudSynced=true;savePool()}).catch(e=>console.warn('auto-approve sync',e&&e.code));
+        if(cloudReady&&cloudUser)cloudWrite('proofs',p.id,{status:p.status,devStatus:p.devStatus,devReason:p.devReason,devReviewer:p.devReviewer,devReviewedAt:p.devReviewedAt,verdict:p.verdict||'real',reason:p.reason||p.devReason,countApplied:!!p.countApplied,autoApproved:true,reviewCloudSynced:true}).then(()=>{p.reviewCloudSynced=true;savePool()}).catch(e=>console.warn('auto-approve sync',e&&e.code));
         toast('⏰ 48 小時逾時自動通過：'+p.submitter);
       }
     }
@@ -1488,7 +1511,7 @@ function render(){
     const statusTxt=statusTxt0;
     return `<div class="card"><h3>${esc(a.name)}${S.myApp&&S.myApp.id===a.id?' <span class="pill ok">目前</span>':''}</h3>
     <div><span class="pill">${coreReserveText(a)}</span><span class="pill ${lack?'warn':'ok'}">${lack?T('lack')+' '+lack:T('full')}</span>
-    <span class="pill ${exposureTier(a)==='sunken'?'bad':'ok'}">${exposureTier(a)==='sunken'?T('unexposed'):T('exposed')+' '+myRank(a.id)}</span>${exposurePill(a)}
+    <span class="pill ${exposureTier(a)==='locked'?'bad':'ok'}">${exposureTier(a)==='locked'?T('unexposed'):T('exposed')+' '+myRank(a.id)}</span>${exposurePill(a)}
     <span class="pill gold">${T('trust')} ${S.trust==null?100:S.trust}</span>
     <span class="pill ${a.reviewStatus==='approved'?'ok':'bad'}">${a.reviewStatus==='approved'?T('reviewApproved'):a.reviewStatus==='rejected'?T('reviewRejected'):a.reviewStatus==='delisted'?T('delisted'):T('reviewPending')}</span>
     <span class="pill grey">${a.mode==='email'?'✉️ Email':'🔗 Link'}</span>
@@ -1537,12 +1560,12 @@ window.runDiagnosis=()=>{
     ok.push('已登記 App：'+a.name);
     if(a.reviewStatus==='approved')ok.push('平台審核通過');
     else if(a.reviewStatus==='rejected')bad.push({t:'平台審核退回：修正 Group/opt-in 連結後重新登記',tab:'myapp',btn:'去修正登記'});
-    else warn.push({t:'待平台審核：管理員確認連結可達後曝光',tab:'myapp',btn:'看我的 App'});
+    else warn.push({t:'待平台審核：管理員確認連結後，還要先幫測通過才上大廳',tab:'myapp',btn:'看我的 App'});
     const tier=exposureTier(a);
     if(a.reviewStatus==='approved'){
-      if(tier==='grace72')warn.push({t:'72h 免測曝光剩 '+Math.max(0,Math.ceil((graceUntilOf(a)-Date.now())/HOUR))+' 小時：到期前先幫測 1 個，曝光才不斷',tab:'hall',btn:'去幫測'});
-      else if(tier==='active')ok.push('曝光中（幫測進行中）・排名 '+myRank());
-      else if(tier==='sunken')bad.push({t:'已沉底：停測中，去幫測 1 個 App 立刻恢復曝光',tab:'hall',btn:'去幫測恢復曝光'});
+      if(tier==='locked')bad.push({t:'未上架：先幫測前一位開發者、經他親審通過，你的 App 才上大廳曝光',tab:'hall',btn:'去幫測'});
+      else if(tier==='active')ok.push('已幫測通過・曝光中・排名 '+myRank());
+      else if(tier==='seed')ok.push('先行上架・曝光中・排名 '+myRank());
       else ok.push('曝光中・排名 '+myRank());
     }
     const lack=Math.max(0,seatsOf(a)-a.have);
@@ -1554,11 +1577,11 @@ window.runDiagnosis=()=>{
     if(a.consoleUpdatedAt&&Date.now()-a.consoleUpdatedAt<3*DAY)ok.push('Console 人數已更新：'+(a.consoleHave==null?a.have:a.consoleHave));
     else warn.push({t:'Console 人數未更新：填 Play Console opt-in 人數對照平台人數',tab:'myapp',btn:'更新人數'});
   }else{
-    bad.push({t:'尚未登記 App：登記後平台審核通過，72h 免測曝光',tab:'myapp',btn:'登記我的 App'});
+    bad.push({t:'尚未登記 App：登記＋平台審核後，先幫測通過才上大廳',tab:'myapp',btn:'登記我的 App'});
   }
   const active=S.myTests.filter(t=>!t.dropped&&(t.status==='approved'||t.status==='pending')&&Date.now()-t.start<14*DAY);
-  if(active.length)ok.push('幫測進行中 '+active.length+' 個（維持曝光＋賺信用）');
-  else if(a)bad.push({t:'目前沒有進行中的幫測：72h 後會沉底',tab:'hall',btn:'去幫測'});
+  if(active.length)ok.push('幫測進行中 '+active.length+' 個（親審通過後你的 App 上大廳＋賺信用）');
+  else if(a&&!helpedApproved())bad.push({t:'還沒幫測通過：你的 App 不會上大廳，先幫測 1 個',tab:'hall',btn:'去幫測'});
   for(const t of S.myTests){
     if(t.dropped){warn.push({t:'幫測「'+t.name+'」已掉隊（信任 -20），重新加入可補回',tab:'hall',btn:'去大廳'});continue}
     const days=Math.floor((Date.now()-t.start)/DAY);
@@ -1575,7 +1598,7 @@ window.runDiagnosis=()=>{
     :`<div class="row" style="padding:4px 0"><div class="grow sub">${icon} ${esc(x.t)}</div><button class="ghost" style="padding:7px 12px;font-size:13px" onclick="${x.fn||("switchTab('"+x.tab+"')")}">${esc(x.btn)}</button></div>`).join('');
   document.getElementById('diagBox').innerHTML=`<div class="card"><h3>🩺 進度診斷（${new Date().toLocaleString()}）</h3>
   ${ok.length?row('✅',ok):''}${warn.length?row('⚠️',warn):''}${bad.length?row('❌',bad):''}
-  <p class="sub">下一步：先處理 ❌，再補 ⚠️。循環：登記→平台審核→72h曝光→幫測維持曝光→親審給分→14天完成。</p></div>`;
+  <p class="sub">下一步：先處理 ❌，再補 ⚠️。循環：登記→平台審核→先幫測前一位並親審通過→自己 App 上大廳→14天完成。</p></div>`;
   document.getElementById('diagBox').scrollIntoView({behavior:'smooth'});
 };
 /* ---------- dispute admin (only entry kept) ---------- */
@@ -1623,12 +1646,12 @@ window.platformApprove=async(docId,id)=>{
   id=a.id;docId=a._docId||a.docId||docId||'';
   if(cloudReady&&cloudUser&&!docId){toast('❌ 找不到這個 App 的雲端文件，未核准（避免寫錯文件覆蓋其他 App），請重新整理後再審');return}
   if(!validOptin(a.optin)||!validGroup(a.group)){toast(!validOptin(a.optin)?T('badOptin'):T('badGroup'));return}
-  a.reviewStatus='approved';a.reviewedAt=Date.now();a.updatedAt=a.reviewedAt;a.approvedAt=a.approvedAt||Date.now();if(!a.registeredAt)a.registeredAt=a.approvedAt;delete reports[id];saveReports();notifyUser(a.owner||ownerOfListing(a),'platform-approved','✅ 平台審核通過：'+a.name,'你的 App 已上媒合大廳，72 小時免測曝光；之後持續幫測別人維持曝光，停測沉底。',a.id);
+  a.reviewStatus='approved';a.reviewedAt=Date.now();a.updatedAt=a.reviewedAt;a.approvedAt=a.approvedAt||Date.now();if(!a.registeredAt)a.registeredAt=a.approvedAt;delete reports[id];saveReports();notifyUser(a.owner||ownerOfListing(a),'platform-approved','✅ 平台審核通過：'+a.name,'平台審核通過。先幫測前一位開發者、經他親審通過，你的 App 才上媒合大廳曝光（沒有免測曝光）。',a.id);
   const _ma=findMyApp(id);if(_ma){_ma.reviewStatus='approved';_ma.reviewedAt=a.reviewedAt;_ma.pendingUpload=false;_ma.cloudSynced=true}
   persistLocal();render();
   if(cloudReady&&cloudUser){
     const clean={...a};delete clean._docId;delete clean.mine;delete clean.pendingUpload;delete clean.cloudSynced;
-    try{await cloudWrite('apps',docId,{...clean,reviewStatus:'approved',reviewedAt:a.reviewedAt,approvedAt:a.approvedAt,updatedAt:a.updatedAt});toast('✓ '+T('reviewApproved')+'（已同步雲端）')}
+    try{await cloudWrite('apps',docId,{reviewStatus:'approved',reviewedAt:a.reviewedAt,approvedAt:a.approvedAt,registeredAt:a.registeredAt||a.approvedAt,reviewedBy:session,updatedAt:a.updatedAt});toast('✓ '+T('reviewApproved')+'（已同步雲端）')}
     catch(e){toast('❌ 核准未同步雲端：'+cloudErrZh(e))}
   }else toast('✓ '+T('reviewApproved'));
 };
@@ -1642,7 +1665,7 @@ window.platformReject=async(docId,id)=>{
   persistLocal();render();
   if(cloudReady&&cloudUser){
     const clean={...a};delete clean._docId;delete clean.mine;delete clean.pendingUpload;delete clean.cloudSynced;
-    try{await cloudWrite('apps',docId,{...clean,reviewStatus:'rejected',reviewedAt:a.reviewedAt,updatedAt:a.updatedAt});toast('🚫 '+T('reviewRejected')+'（已同步雲端）')}
+    try{await cloudWrite('apps',docId,{reviewStatus:'rejected',reviewedAt:a.reviewedAt,reviewedBy:session,updatedAt:a.updatedAt});toast('🚫 '+T('reviewRejected')+'（已同步雲端）')}
     catch(e){toast('❌ 退回未同步雲端：'+cloudErrZh(e))}
   }else toast('🚫 '+T('reviewRejected'));
 };
@@ -1707,7 +1730,7 @@ window.devReview=async(id,isReal)=>{
   if(upd.stage==='day0')upd.countApplied=isReal?true:false;
   // 寫入雲端成功才算完成：失敗不改畫面、不假裝通過
   if(cloudReady&&cloudUser&&!isDemoProof(p)){
-    try{await cloudWrite('proofs',p.id,{...upd,shot:(upd.shot&&upd.shot.length<700000)?upd.shot:''})}
+    try{await cloudWrite('proofs',p.id,{status:upd.status,devStatus:upd.devStatus,devReason:upd.devReason,devReasonCode:upd.devReasonCode||'',devReviewer:upd.devReviewer,devReviewedAt:upd.devReviewedAt,verdict:upd.verdict,reason:upd.reason,countApplied:!!upd.countApplied})}
     catch(e){logError('write','devReview',e);toast('❌ 親審未寫入雲端，未生效：'+cloudErrZh(e));return}
   }else if(!isDemoProof(p)){toast('❌ 尚未完成雲端登入，親審未生效，請重新登入');return}
   const prevCounted=!!p.countApplied;
@@ -1736,7 +1759,7 @@ window.adminResolve=(id,isReal)=>{
   const p=pool.find(x=>x.id===id);if(!p)return;
   p.adminVerdict=isReal?'approved':'rejected';
   const r=reconcileProof(p);save();render();
-  if(cloudReady&&cloudUser&&!isDemoProof(p))cloudWrite('proofs',p.id,{...p,shot:(p.shot&&p.shot.length<700000)?p.shot:''}).catch(e=>toast('❌ 複審未同步雲端：'+cloudErrZh(e)));
+  if(cloudReady&&cloudUser&&!isDemoProof(p))cloudWrite('proofs',p.id,{status:p.status,adminVerdict:p.adminVerdict,verdict:p.verdict||'',reason:p.reason||'',countApplied:!!p.countApplied}).catch(e=>toast('❌ 複審未同步雲端：'+cloudErrZh(e)));
   toast(r.delta>0?'🎉 人數新增 +'+r.delta:(isReal?'✅':'🚫'));
 };
 /* ---------- join / proof submit ---------- */
@@ -1775,6 +1798,7 @@ function analyzeShot(dataUrl,fileSize){
 }
 window.openJoin=id=>{
   if(!requireLogin(T('loginBtn')))return;
+  const _ja=findApp(id)||findListing(id);if(_ja&&(_ja.mine||_ja.owner===session)){toast('這是你自己的 App，不用幫測自己');return}
   joinId=id;joinStage='day0';shotData='';shotHash='';
   const a=findApp(id);if(!a)return;
   document.getElementById('joinTitle').textContent=esc(a.name);

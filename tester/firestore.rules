@@ -1,78 +1,149 @@
 rules_version = '2';
-// 封測互助平台 Firestore 安全規則（獨立專案 kaibo-tester）
-// 集合：users/{uid}、apps/{uid}（舊）或 apps/{uid__appId}（v24 一帳號多 App）、tests/{uid_appId}、proofs/{proofId}、reports/{appId_email}、notifications/{id}、errorLogs/{id}、feedbacks/{id}
-// 管理員：kai.pobi666@gmail.com（平台審核核准/退回、爭議複審、恢復下架）
+// 封測互助平台 Firestore 安全規則 v25（獨立專案 kaibo-tester）
+// 集合：users/{uid}、apps/{uid}（舊）或 apps/{uid__appId}（v24 一帳號多 App）、tests/{uid_appId}、
+// proofs/{proofId}、reports/{appId_email}、notifications/{id}、errorLogs/{id}、feedbacks/{id}
+// 管理員：kai.pobi666@gmail.com（且須 Google 登入＋信箱已驗證，防同信箱密碼帳號冒充）
+// v25 修復（2026-12-25 權限查核兩批）：proof 自審/假48h、核准後換連結不重審、tests/reports 劫持、
+// 身分只認 email 字串、apps/proofs 全公開讀、notifications 任意寄送/竄改、欄位白名單與連結格式。
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function email() { return request.auth.token.email; }
-    function isAdmin() { return signedIn() && email() == 'kai.pobi666@gmail.com'; }
+    function provider() {
+      return ('firebase' in request.auth.token) ? request.auth.token.firebase.sign_in_provider : '';
+    }
+    function emailVerified() {
+      return 'email_verified' in request.auth.token && request.auth.token.email_verified == true;
+    }
+    // 身分閘門：信箱密碼註冊須 email_verified；Google 登入免驗證（Google 已驗證信箱所有權）
+    function verifiedIdentity() {
+      return signedIn() && (emailVerified() || provider() == 'google.com');
+    }
+    function isAdmin() {
+      return signedIn() && email() == 'kai.pobi666@gmail.com'
+        && provider() == 'google.com' && emailVerified();
+    }
     function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
-    // 信箱驗證閘門：信箱密碼註冊須 email_verified；Google 登入免驗證（防假帳號登記 App）
-    function emailVerifiedOrGoogle() {
-      return signedIn() && (
-        ('email_verified' in request.auth.token && request.auth.token.email_verified == true)
-        || ('firebase' in request.auth.token && request.auth.token.firebase.sign_in_provider == 'google.com'));
+    function changed(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasAny(keys);
+    }
+    function onlyChanged(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+    function validGroup(u) {
+      return u is string && u.matches('https://groups[.]google[.]com/(a/[a-zA-Z0-9.-]+/)?g/[a-zA-Z0-9][a-zA-Z0-9._-]*/?');
+    }
+    function validOptin(u) {
+      return u is string && u.matches('https://play[.]google[.]com/apps/testing/[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+/?');
+    }
+    function validAppFields(d) {
+      return d.name is string && d.name.size() >= 1 && d.name.size() <= 80
+        && validGroup(d.group) && validOptin(d.optin)
+        && d.need is int && d.need >= 12 && d.need <= 30
+        && d.have is int && d.have >= 0 && d.have <= 30;
     }
 
-    // 使用者資料：本人可寫，本人/管理員可讀
+    // 使用者資料：本人可寫（email 欄位綁 token，防冒名），本人/管理員可讀。
+    // 信用/信任由 proofs 派生顯示；users 內 log 為本人紀錄，管理員可抽查歸零（無後端前誠實限制）。
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
-      allow write: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && (!('email' in request.resource.data) || request.resource.data.email == email());
+      allow delete: if isOwner(uid) || isAdmin();
     }
-    // App 登記：所有人可讀大廳；本人建立（只能待審核，不能自核准）/更新（不能改審核狀態）；
-    // 管理員可更新審核狀態（核准/退回/恢復下架）
+
+    // App 登記：大廳只讀得到已核准；本人讀自己的全部狀態；管理員讀全部（含待審佇列）。
+    // 建立只能 pending；核准後改 name/group/optin 必須同時回 pending 重審；
+    // credit/trust/boostUntil/registeredAt 本人不可改（防刷排名/重置 72h 曝光，boost 由管理員設定）。
     match /apps/{docId} {
-      allow read: if true;
-      // 文件 ID 規則（v24 一帳號多 App）：舊 App 文件 id=uid；新 App 文件 id=uid__appId（與 data.id 一致，防同 App 多份文件/冒名）
-      allow create: if signedIn() && (docId == request.auth.uid || docId == request.auth.uid + '__' + request.resource.data.id)
-        && emailVerifiedOrGoogle()
+      allow read: if resource.data.reviewStatus == 'approved'
+        || isAdmin()
+        || (signedIn() && resource.data.owner == email());
+      allow create: if verifiedIdentity()
+        && (docId == request.auth.uid || docId == request.auth.uid + '__' + request.resource.data.id)
         && request.resource.data.id is string && request.resource.data.id.size() > 0
         && request.resource.data.owner == email()
         && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.reviewStatus == 'pending';
+        && request.resource.data.reviewStatus == 'pending'
+        && validAppFields(request.resource.data)
+        && (!('boostUntil' in request.resource.data) || request.resource.data.boostUntil == 0);
       allow update: if isAdmin()
-        || ((docId == request.auth.uid || docId.matches(request.auth.uid + '__.+'))
+        || (verifiedIdentity()
+            && (docId == request.auth.uid || docId.matches(request.auth.uid + '__.+'))
+            && resource.data.owner == email()
             && request.resource.data.owner == resource.data.owner
             && (!('id' in resource.data) || request.resource.data.id == resource.data.id)
             && (!('ownerUid' in resource.data) || request.resource.data.ownerUid == resource.data.ownerUid)
-            && (!('reviewStatus' in request.resource.data)
-                || request.resource.data.reviewStatus == resource.data.reviewStatus
-                || emailVerifiedOrGoogle())
-            && (!('reviewStatus' in request.resource.data)
-                || request.resource.data.reviewStatus == resource.data.reviewStatus
-                // 本人重登記只能回到待審核；但已核准的文件，必須帶比核准時間新的
-                // reRegisterAt（真重登記意圖）才准回 pending，防止本機舊 pending
-                // 在重新整理自動同步時把管理員核准蓋回去（2026-12-23 雲歸事件）
+            && validAppFields(request.resource.data)
+            // 鎖定欄位：本人 update 不得變更（值相同不算變更，cloudSync 整包 merge 相容）
+            && !changed(['credit', 'trust', 'boostUntil', 'registeredAt', 'reviewedAt', 'approvedAt', 'reviewedBy'])
+            // 審核狀態：不變，或回 pending 重登記（已核准者須帶比核准時間新的 reRegisterAt，
+            // 防本機舊 pending 自動同步蓋掉核准，2026-12-23 雲歸事件）
+            && (request.resource.data.reviewStatus == resource.data.reviewStatus
                 || (request.resource.data.reviewStatus == 'pending'
                     && (resource.data.reviewStatus != 'approved'
                         || (('reRegisterAt' in request.resource.data)
                             && (!('reviewedAt' in resource.data)
-                                || request.resource.data.reRegisterAt > resource.data.reviewedAt))))));
-      allow delete: if isAdmin() || (signedIn() && (docId == request.auth.uid || docId.matches(request.auth.uid + '__.+')));
+                                || request.resource.data.reRegisterAt > resource.data.reviewedAt)))))
+            // 核准後改名稱/連結：必須同時回 pending 重審，不可保持 approved 換連結
+            && (resource.data.reviewStatus != 'approved'
+                || !changed(['name', 'group', 'optin'])
+                || request.resource.data.reviewStatus == 'pending'));
+      allow delete: if isAdmin()
+        || (verifiedIdentity() && resource.data.owner == email()
+            && (docId == request.auth.uid || docId.matches(request.auth.uid + '__.+')));
     }
-    // 幫測紀錄：本人可寫，登入者可讀
+
+    // 幫測紀錄：本人/該 App 開發者/管理員可讀；建立與更新都驗原文件本人（防劫持別人文件）
     match /tests/{testId} {
-      allow read: if signedIn();
-      allow create, update: if signedIn()
-        && request.resource.data.tester == email();
-      allow delete: if signedIn() && resource.data.tester == email();
+      allow read: if isAdmin()
+        || (signedIn() && (resource.data.tester == email() || resource.data.owner == email()));
+      allow create: if verifiedIdentity()
+        && request.resource.data.tester == email()
+        && testId == request.auth.uid + '_' + request.resource.data.appId;
+      allow update: if verifiedIdentity()
+        && resource.data.tester == email()
+        && request.resource.data.tester == resource.data.tester
+        && request.resource.data.appId == resource.data.appId;
+      allow delete: if verifiedIdentity() && resource.data.tester == email();
     }
-    // 截圖證明：提交者建立；只有該 app 開發者（owner）可親審；
-    // 提交者只能改為 disputed 提出爭議；管理員可複審。提交者不可竄改。
+
+    // 截圖證明：只有提交者/該 App 開發者/管理員可讀（含截圖，不再登入者全讀）。
+    // 建立：owner 不可等於 submitter（防自審）、createdAt 須接近伺服器時間（防假 48h 立刻自動通過）、
+    // 初始狀態全 pending。更新只准改審核欄位（白名單），提交者只能提出爭議或 48h 逾時自動通過。
     match /proofs/{proofId} {
-      allow read: if signedIn();
-      allow create: if signedIn()
+      allow read: if isAdmin()
+        || (signedIn() && (resource.data.submitter == email() || resource.data.owner == email()));
+      allow create: if verifiedIdentity()
         && request.resource.data.submitter == email()
-        && request.resource.data.status == 'pending';
-      allow update: if signedIn()
+        && request.resource.data.owner is string
+        && request.resource.data.owner != email()
+        && request.resource.data.status == 'pending'
+        && (!('devStatus' in request.resource.data) || request.resource.data.devStatus == 'pending')
+        && (!('countApplied' in request.resource.data) || request.resource.data.countApplied == false)
+        && (!('autoApproved' in request.resource.data) || request.resource.data.autoApproved == false)
+        && request.resource.data.createdAt is int
+        && request.resource.data.createdAt <= request.time.toMillis() + 300000
+        && request.resource.data.createdAt >= request.time.toMillis() - 86400000
+        && request.resource.data.stage in ['day0', 'day14']
+        && (!('shot' in request.resource.data)
+            || (request.resource.data.shot is string && request.resource.data.shot.size() < 700000))
+        && (!('note' in request.resource.data)
+            || (request.resource.data.note is string && request.resource.data.note.size() <= 2000));
+      allow update: if verifiedIdentity()
         && request.resource.data.submitter == resource.data.submitter
+        && request.resource.data.owner == resource.data.owner
+        && onlyChanged(['status', 'devStatus', 'devReason', 'devReasonCode', 'devReviewer',
+                        'devReviewedAt', 'verdict', 'reason', 'countApplied', 'adminVerdict',
+                        'autoApproved', 'reviewCloudSynced', 'cloudSynced'])
         && (
           isAdmin()
           || (resource.data.owner == email()
+              && resource.data.owner != resource.data.submitter
               && request.resource.data.status in ['approved', 'rejected', 'pending'])
           || (resource.data.submitter == email()
-              && request.resource.data.status == 'disputed')
+              && request.resource.data.status == 'disputed'
+              && onlyChanged(['status']))
           // 48 小時親審逾時自動通過：提交者只能在期限後把 pending 改 approved 且標 autoApproved
           || (resource.data.submitter == email()
               && resource.data.status == 'pending'
@@ -82,48 +153,74 @@ service cloud.firestore {
         );
       allow delete: if isAdmin();
     }
-    // 檢舉：登入者建立自己的檢舉；管理員可刪（恢復上架清檢舉）
+
+    // 檢舉：登入者可讀（大廳 3 檢舉下架計數需要；欄位僅 appId/by/reason/at）。
+    // 建立/更新驗原文件本人（防劫持），reason 長度限制。
     match /reports/{reportId} {
       allow read: if signedIn();
-      allow create, update: if signedIn()
-        && request.resource.data.by == email();
-      allow delete: if isAdmin() || (signedIn() && resource.data.by == email());
+      allow create: if verifiedIdentity()
+        && request.resource.data.by == email()
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() <= 500;
+      allow update: if verifiedIdentity()
+        && resource.data.by == email()
+        && request.resource.data.by == resource.data.by
+        && request.resource.data.appId == resource.data.appId;
+      allow delete: if isAdmin() || (verifiedIdentity() && resource.data.by == email());
     }
-    // 通知（站內 + 信箱佇列）：寄件者建立（from=本人或 system 流程由觸發者寫入）；
-    // 收件者/管理員可讀；收件者標已讀，管理員/寄信後端更新 emailStatus
+
+    // 通知（站內 + 信箱佇列）：收件者/管理員可讀；建立須 from=本人、type 在系統事件白名單、
+    // 標題/內文長度限制（防任意寄送釣魚）；收件者只能改 read（不可改 from/內文/emailStatus 偽造）。
     match /notifications/{notificationId} {
       allow read: if isAdmin() || (signedIn() && resource.data.to == email());
-      allow create: if signedIn()
+      allow create: if verifiedIdentity()
         && request.resource.data.from == email()
-        && request.resource.data.emailStatus == 'queued';
+        && request.resource.data.to is string
+        && (request.resource.data.to != email() || request.resource.data.type == 'day12-reminder')
+        && request.resource.data.emailStatus == 'queued'
+        && request.resource.data.type in ['platform-approved', 'platform-rejected',
+            'proof-pending', 'proof-approved', 'proof-rejected', 'proof-auto-approved',
+            'review-timeout', 'review-timeout-soon', 'tester-feedback', 'issue-report',
+            'feedback-handled', 'day12-reminder']
+        && request.resource.data.title is string && request.resource.data.title.size() <= 200
+        && request.resource.data.body is string && request.resource.data.body.size() <= 1000;
       allow update: if isAdmin()
         || (signedIn() && resource.data.to == email()
-            && request.resource.data.to == resource.data.to);
+            && onlyChanged(['read', 'readAt']));
       allow delete: if isAdmin() || (signedIn() && resource.data.to == email());
     }
-    // 測試者回饋/問題回報：提交者建立（from=本人、status=open）；提交者/該 App 開發者/管理員可讀；
-    // 只有開發者可標記已處理+回覆（from/owner/appId 不可竄改），管理員可刪。
+
+    // 測試者回饋/問題回報：提交者建立（from=本人、owner 不可等於本人、status=open）；
+    // 提交者/該 App 開發者/管理員可讀；只有開發者可標記已處理+回覆（白名單欄位）。
     match /feedbacks/{feedbackId} {
-      allow read: if isAdmin() || (signedIn() && (resource.data.from == email() || resource.data.owner == email()));
-      allow create: if signedIn()
+      allow read: if isAdmin()
+        || (signedIn() && (resource.data.from == email() || resource.data.owner == email()));
+      allow create: if verifiedIdentity()
         && request.resource.data.from == email()
+        && request.resource.data.owner is string
+        && request.resource.data.owner != email()
         && request.resource.data.status == 'open'
-        && request.resource.data.kind in ['feedback', 'issue'];
+        && request.resource.data.kind in ['feedback', 'issue']
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 4
+        && request.resource.data.text.size() <= 1000;
       allow update: if isAdmin()
-        || (signedIn() && resource.data.owner == email()
-            && request.resource.data.from == resource.data.from
-            && request.resource.data.owner == resource.data.owner
-            && request.resource.data.appId == resource.data.appId
+        || (verifiedIdentity() && resource.data.owner == email()
+            && onlyChanged(['status', 'devReply', 'handledAt'])
             && request.resource.data.status in ['open', 'handled']);
       allow delete: if isAdmin();
     }
+
     // 錯誤日誌：登入者建立自己的錯誤（by=本人、fixed=false）；本人/管理員可讀；
-    // 只有管理員可標記已修（update）與刪除。用戶端只看中文提示，日誌給管理員修復。
+    // 只有管理員可標記已修（update）與刪除。
     match /errorLogs/{errorId} {
       allow read: if isAdmin() || (signedIn() && resource.data.by == email());
       allow create: if signedIn()
         && request.resource.data.by == email()
-        && request.resource.data.fixed == false;
+        && request.resource.data.fixed == false
+        && (!('message' in request.resource.data)
+            || (request.resource.data.message is string
+                && request.resource.data.message.size() <= 2000));
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
