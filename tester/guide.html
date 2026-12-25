@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Google Play 封測 12 人 14 天怎麼湊？封閉測試完整教學｜封測互助平台</title>
+<meta name="description" content="Google Play 個人開發者封閉測試需要 12 位測試人員持續 14 天才能申請正式版。完整教學：建立封閉測試軌道、Google Group、opt-in 連結、招募測試人員、Day 0/Day 14 截圖、正式版申請 production access，附免費封測互助湊人方法。">
+<meta name="keywords" content="Google Play 封測,封閉測試,12人14天,12 位測試人員,封測湊人,找測試人員,測試人員招募,封測互助,互助測試,opt-in 連結,Google Group 測試群組,正式版申請,production access,個人開發者,Android App 上架,closed testing 12 testers 14 days,封測卡關,Play Console 封閉測試">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://kaibo-tester.web.app/guide.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="封測互助平台">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:title" content="Google Play 封測 12 人 14 天怎麼湊？完整教學">
+<meta property="og:description" content="封閉測試軌道、Google Group、opt-in、招募測試人員、正式版申請，一次講完。免費互助湊人，不用假測試者。">
+<meta property="og:url" content="https://kaibo-tester.web.app/guide.html">
+<meta property="og:image" content="https://kaibo-tester.web.app/icon-512.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"Google Play 封閉測試為什麼要 12 人 14 天？","acceptedAnswer":{"@type":"Answer","text":"2023 年 11 月後建立的個人開發者帳號，App 申請正式版（production access）前，必須先完成封閉測試：至少 12 位測試人員加入並持續 14 天。這是 Google 對新個人開發者的規定，公司帳號不適用。"}},
+{"@type":"Question","name":"封測湊不到 12 人怎麼辦？","acceptedAnswer":{"@type":"Answer","text":"可以找其他開發者互相幫測：你幫別人測、別人幫你測。封測互助平台免費互助湊人，登記 App 後 72 小時免費曝光，幫測通過恢復曝光，開發者親審 Day 0 與 Day 14 截圖。不保證湊滿，不用假測試者。"}},
+{"@type":"Question","name":"測試人員要做什麼？","acceptedAnswer":{"@type":"Answer","text":"加入開發者的 Google Group、點 Play opt-in 連結成為測試人員、安裝 App 並保留 14 天，期間正常使用並給回饋。退出測試或解除安裝會讓人數掉下來，可能要重新累積。"}},
+{"@type":"Question","name":"14 天後怎麼申請正式版？","acceptedAnswer":{"@type":"Answer","text":"在 Play Console 封閉測試頁面點「申請正式版」，回答測試過程、回饋與修改內容等問題。Google 審核通過後才能發布正式版；回答要寫真實測試數據，不要編造。"}}
+]}
+</script>
+<style>body{font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;max-width:760px;margin:0 auto;padding:24px 18px 60px;line-height:1.8;color:#17202b;background:#f7f9fc}h1{font-size:26px;line-height:1.4}h2{font-size:20px;margin-top:34px}a{color:#0369a1}.cta{display:block;background:#0e7490;color:#fff;text-align:center;padding:16px;border-radius:12px;font-weight:700;text-decoration:none;margin:28px 0}.warn{background:#fff7e6;border:1px solid #f2c94c;border-radius:10px;padding:12px 16px}ol,ul{padding-left:22px}</style>
+</head>
+<body>
+<h1>Google Play 封測 12 人 14 天怎麼湊？封閉測試完整教學</h1>
+<p>個人開發者帳號上架 Android App，最卡的一關不是寫程式，而是 <strong>Google Play 封閉測試要 12 位測試人員、持續 14 天</strong>，才能申請正式版。這篇把流程一次講完，最後附免費互助湊人的方法。</p>
+<a class="cta" href="https://kaibo-tester.web.app/">免費封測互助湊人 → 封測互助平台</a>
+
+<h2>一、為什麼要 12 人 × 14 天？</h2>
+<p>2023 年 11 月之後建立的<strong>個人開發者帳號</strong>，第一個 App 要上正式版前，必須先跑封閉測試（closed testing）：至少 <strong>12 位測試人員</strong>加入測試並<strong>持續 14 天</strong>。人數中途掉到 12 以下，14 天可能要重新累積。公司／組織帳號不適用這條規定。</p>
+
+<h2>二、建立封閉測試：四個步驟</h2>
+<ol>
+<li><strong>Play Console 建立封閉測試軌道</strong>：測試與發布 → 封閉測試 → 建立新版本，上傳 AAB，填版本說明，送審。</li>
+<li><strong>建 Google Group</strong>：到 Google Groups 建立群組（例如 yourapp-testers@googlegroups.com），測試人員先加入群組，才有資格加入測試。</li>
+<li><strong>取得 opt-in 連結</strong>：封閉測試頁面的「測試人員」分頁，把 Google Group 加為測試人員名單，複製 opt-in 連結（play.google.com/apps/testing/你的套件名）。</li>
+<li><strong>招募測試人員</strong>：把「先加 Group、再點 opt-in、再安裝」的順序講清楚。順序錯了，測試人員會看到「無法使用」。</li>
+</ol>
+
+<h2>三、測試人員要做什麼？</h2>
+<ul>
+<li>加入 Google Group → 點 opt-in 連結 → 成為測試人員 → 從 Play 商店安裝。</li>
+<li><strong>保留 14 天</strong>，期間打開使用、給真實回饋；不要中途退出或解除安裝。</li>
+<li>開發者通常會請測試人員提供 Day 0 安裝截圖與 Day 14 截圖，證明真的有測滿。</li>
+</ul>
+
+<h2>四、湊不到 12 人怎麼辦？互助幫測</h2>
+<p>身邊沒有 12 個願意裝 App 的人，是多數獨立開發者的真實狀況。常見解法是<strong>開發者互相幫測</strong>：你幫別人湊人，別人幫你湊人。</p>
+<p><a href="https://kaibo-tester.web.app/">封測互助平台</a>就是做這件事的免費中文平台：</p>
+<ul>
+<li>登記你的 App（只收 Play opt-in 連結＋Google Group 連結，平台審連結防假）。</li>
+<li><strong>72 小時免費曝光</strong>；之後幫測別人、經開發者親審通過，恢復曝光。</li>
+<li>下載者上傳 Day 0／Day 14 截圖，<strong>開發者親自審核</strong>真實／虛假，通過才計數。</li>
+<li>不用假測試者、<strong>不保證湊滿</strong>——人數靠真人互助累積。</li>
+</ul>
+<div class="warn">⚠️ 不要買假測試者、不要用多支手機自己湊、不要互換五星評價。Google 會偵測異常測試行為，輕則正式版申請被拒，重則開發者帳號被封。真人互助＋真實回饋，才是能通過正式版申請的路。</div>
+
+<h2>五、14 天後：申請正式版（production access）</h2>
+<ol>
+<li>Play Console → 封閉測試 →「申請正式版」。</li>
+<li>回答問題：測試了什麼、收到什麼回饋、改了什麼、目標用戶是誰。寫<strong>真實數據</strong>，不要編造回饋數量。</li>
+<li>Google 審核通過後，發布正式版；之後新 App 不必再跑 12 人 14 天。</li>
+</ol>
+
+<h2>常見問題</h2>
+<p><strong>測試人員中途退出怎麼辦？</strong>人數掉到 12 以下要盡快補人，14 天可能重新計算，所以建議湊到 14–15 人留緩衝。</p>
+<p><strong>iOS 也要 12 人 14 天嗎？</strong>不用。Apple TestFlight 沒有這條規定；iOS 卡的是審核本身。</p>
+<p><strong>幫測別人要花多久？</strong>加入群組＋opt-in＋安裝約 3 分鐘，保留 14 天，Day 14 再截圖回饋一次。</p>
+
+<a class="cta" href="https://kaibo-tester.web.app/">登記我的 App，開始互助湊人</a>
+<p><a href="https://kaibo-tester.web.app/">封測互助平台首頁</a>｜<a href="https://kaibo-tester.web.app/privacy.html">隱私權政策</a></p>
+</body>
+</html>

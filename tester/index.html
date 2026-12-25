@@ -648,11 +648,18 @@ let remoteApps=[];let appsSnapshotLoaded=false;let appsSnapshotError='';let user
 /* ---------- notifications（站內即時 + 信箱佇列 Firestore notifications，寄信後端待接） ---------- */
 let notifications=[];
 function saveNotifications(){}
+/* 通知去重根治（v31）：確定性 ID = hash(to|type|refId|title|body)。
+   同一事件重複觸發（重複點審核/重複回覆/遷移重傳）產生同一文件 ID；
+   雲端用 create-only 寫入，文件已存在時 Firestore 視為 update，寄件者無 update 權限被規則擋下，
+   不會重置 emailStatus='sent'，寄信佇列不會重寄。內容不同（新回覆文字/不同判定）才是新通知。 */
+function notifyHash(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (h2>>>0).toString(36)+(h1>>>0).toString(36)}
 function notifyUser(to,type,title,body,refId){
   if(!to)return null;
-  const n={id:'ntf-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),to:to.toLowerCase(),from:(session||'system').toLowerCase(),type,title,body,refId:refId||'',createdAt:Date.now(),read:false,emailTo:to.toLowerCase(),emailStatus:'queued'};
-  if(!notifications.some(x=>x.id===n.id)){notifications.unshift(n);saveNotifications()}
-  if(cloudReady&&cloudUser&&!isGuest())cloudWrite('notifications',n.id,n).catch(e=>console.warn('notify queue',e&&e.code));
+  const key=[to.toLowerCase(),type,refId||'',title,body].join('|');
+  const n={id:'ntf-'+notifyHash(key),to:to.toLowerCase(),from:(session||'system').toLowerCase(),type,title,body,refId:refId||'',createdAt:Date.now(),read:false,emailTo:to.toLowerCase(),emailStatus:'queued'};
+  if(notifications.some(x=>x.id===n.id)){updateBell();return null} /* 本機已見過同一事件，不重複建立 */
+  notifications.unshift(n);saveNotifications();
+  if(cloudReady&&cloudUser&&!isGuest())cloudCreate('notifications',n.id,n).catch(e=>{if(e&&e.code==='permission-denied'){/* 已存在=重複事件，規則擋下屬正常去重 */}else console.warn('notify queue',e&&e.code)});
   updateBell();return n;
 }
 function myNotifications(){return notifications.filter(n=>n.to===(session||'').toLowerCase()).sort((a,b)=>b.createdAt-a.createdAt)}
@@ -1037,6 +1044,12 @@ async function cloudWrite(col,id,data){
   const{doc,setDoc}=fb.fsMod;
   await setDoc(doc(fb.db,col,String(id)),sanitize(data),{merge:true});
 }
+/* create-only：文件已存在時 setDoc（無 merge）屬 update，notifications 規則只准收件人改 read，
+   寄件者重寫會被擋——這是通知去重的雲端閘門，不可改回 merge（merge 會把 emailStatus sent 洗回 queued 重寄）。 */
+async function cloudCreate(col,id,data){
+  const{doc,setDoc}=fb.fsMod;
+  await setDoc(doc(fb.db,col,String(id)),sanitize(data));
+}
 async function cloudSync(opts){
   opts=opts||{};
   if(isGuest())return{ok:false,reason:'guest'};
@@ -1106,7 +1119,7 @@ async function cloudSync(opts){
       if(ok){pr.cloudSynced=true;legacyPool=legacyPool.filter(x=>x.id!==pr.id)}
     }
     savePool();
-    for(const n of notifications){if(n.from===(session||'').toLowerCase()&&!n.cloudSynced){try{await cloudWrite('notifications',n.id,n);n.cloudSynced=true}catch(e){/* 已存在文件寄件者不可改，屬正常 */}}}
+    for(const n of notifications){if(n.from===(session||'').toLowerCase()&&!n.cloudSynced){try{await cloudCreate('notifications',n.id,n);n.cloudSynced=true}catch(e){n.cloudSynced=true;/* 已存在=重複事件被規則擋下，去重生效，不可 merge 重傳洗掉 emailStatus */}}}
     saveNotifications();
     for(const appId of Object.keys(reports)){
       if(isDemoAppId(appId))continue; // 示範 app 檢舉不上傳
@@ -2095,6 +2108,6 @@ window.addEventListener('online',()=>cloudSync());
 setInterval(()=>{checkAutoApprove();render()},60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<noscript><section><h2>Google Play 封測 12 人 14 天，封測互助湊人</h2><p>個人開發者封閉測試湊不到 12 位測試人員？封測互助平台免費互助：登記 App、平台審連結防假、72 小時免費曝光、幫測別人通過恢復曝光、開發者親審 Day 0／Day 14 截圖。不用假測試者、不保證湊滿。請開啟 JavaScript 使用平台。</p><p>相關搜尋：Google Play 封測、封閉測試 12 人 14 天、封測湊人、找測試人員、互助測試、互相幫測、Android App 上架、個人開發者正式版申請、opt-in 連結、Google Group 測試群組、台灣獨立開發者封測招募、closed testing 12 testers 14 days。</p></section></noscript>
+<noscript><section><h2>Google Play 封測 12 人 14 天，封測互助湊人</h2><p>個人開發者封閉測試湊不到 12 位測試人員？封測互助平台免費互助：登記 App、平台審連結防假、72 小時免費曝光、幫測別人通過恢復曝光、開發者親審 Day 0／Day 14 截圖。不用假測試者、不保證湊滿。請開啟 JavaScript 使用平台。</p><p>相關搜尋：Google Play 封測、封閉測試 12 人 14 天、封測湊人、找測試人員、互助測試、互相幫測、Android App 上架、個人開發者正式版申請、opt-in 連結、Google Group 測試群組、台灣獨立開發者封測招募、closed testing 12 testers 14 days。</p><p><a href="https://kaibo-tester.web.app/guide.html">Google Play 封測 12 人 14 天完整教學</a></p></section></noscript>
 </body>
 </html>
