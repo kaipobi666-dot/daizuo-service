@@ -207,6 +207,14 @@ details.help .sub{display:block;margin-top:6px;max-width:100%}
 details.blockHelp{display:block;margin:0}
 details.blockHelp>summary{list-style:none;cursor:pointer;font-weight:700}
 details.blockHelp>summary::-webkit-details-marker{display:none}
+.joinWarn{background:rgba(252,238,10,.12);border:1px solid rgba(252,238,10,.5);color:#fef9c3;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.55;margin:8px 0 12px}
+.stepRow{display:flex;align-items:center;gap:10px;margin:10px 0}
+.stepNum{flex:0 0 34px;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#0d0221;background:#fcee0a;box-shadow:0 0 14px rgba(252,238,10,.7)}
+.stepTxt{flex:1;font-size:15px;color:#f6f0ff;line-height:1.45}
+.bigLink{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:14px 16px;border-radius:14px;font-size:17px;font-weight:900;text-decoration:none;color:#fff!important;text-align:center}
+.bigLink:active{transform:scale(.97)}
+.bigLink.group{background:linear-gradient(135deg,#0891b2,#00f0ff);color:#04202b!important;box-shadow:0 8px 24px rgba(0,240,255,.45)}
+.bigLink.optin{background:linear-gradient(135deg,#ff2a6d,#ff7a18);color:#fff!important;box-shadow:0 8px 24px rgba(255,42,109,.5)}
 </style>
 </head>
 <body>
@@ -1770,7 +1778,11 @@ window.openJoin=id=>{
   joinId=id;joinStage='day0';shotData='';shotHash='';
   const a=findApp(id);if(!a)return;
   document.getElementById('joinTitle').textContent=esc(a.name);
-  document.getElementById('joinSteps').innerHTML='⚠️ '+T('onlyPlay')+'<br>① Google Group '+(a.group?'<a href="'+esc(a.group)+'" target="_blank" rel="noopener">Group</a>' :'—')+' ② Opt-in '+(a.optin?'<a href="'+esc(a.optin)+'" target="_blank" rel="noopener">Opt-in</a>' :'—')+' ③ '+(lang==='en'?'Install, open, screenshot':'安裝、打開、截圖')+' ④ 14 '+(lang==='en'?'days':'天');
+  document.getElementById('joinSteps').innerHTML='<div class="joinWarn">⚠️ '+T('onlyPlay')+'</div>'
+    +'<div class="stepRow"><span class="stepNum">1</span>'+(a.group?'<a class="bigLink group" href="'+esc(a.group)+'" target="_blank" rel="noopener">👥 '+(lang==='en'?'Join Google Group':'加入 Google Group')+' ↗</a>':'<span class="stepTxt">Google Group —</span>')+'</div>'
+    +'<div class="stepRow"><span class="stepNum">2</span>'+(a.optin?'<a class="bigLink optin" href="'+esc(a.optin)+'" target="_blank" rel="noopener">▶️ '+(lang==='en'?'Opt-in on Google Play':'Google Play Opt-in 加入測試')+' ↗</a>':'<span class="stepTxt">Opt-in —</span>')+'</div>'
+    +'<div class="stepRow"><span class="stepNum">3</span><span class="stepTxt">'+(lang==='en'?'Install, open, screenshot':'安裝、打開、截圖')+'</span></div>'
+    +'<div class="stepRow"><span class="stepNum">4</span><span class="stepTxt">'+(lang==='en'?'Keep 14 days':'保留 14 天')+'</span></div>';
   document.getElementById('shotPrev').style.display='none';
   document.getElementById('joinNote').value='';
   document.getElementById('shotFile').value='';
