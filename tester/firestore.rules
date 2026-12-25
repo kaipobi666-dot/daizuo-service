@@ -1,6 +1,6 @@
 rules_version = '2';
 // 封測互助平台 Firestore 安全規則（獨立專案 kaibo-tester）
-// 集合：users/{uid}、apps/{uid}、tests/{uid_appId}、proofs/{proofId}、reports/{appId_email}、notifications/{id}、errorLogs/{id}、feedbacks/{id}
+// 集合：users/{uid}、apps/{uid}（舊）或 apps/{uid__appId}（v24 一帳號多 App）、tests/{uid_appId}、proofs/{proofId}、reports/{appId_email}、notifications/{id}、errorLogs/{id}、feedbacks/{id}
 // 管理員：kai.pobi666@gmail.com（平台審核核准/退回、爭議複審、恢復下架）
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -22,15 +22,20 @@ service cloud.firestore {
     }
     // App 登記：所有人可讀大廳；本人建立（只能待審核，不能自核准）/更新（不能改審核狀態）；
     // 管理員可更新審核狀態（核准/退回/恢復下架）
-    match /apps/{uid} {
+    match /apps/{docId} {
       allow read: if true;
-      allow create: if isOwner(uid)
+      // 文件 ID 規則（v24 一帳號多 App）：舊 App 文件 id=uid；新 App 文件 id=uid__appId（與 data.id 一致，防同 App 多份文件/冒名）
+      allow create: if signedIn() && (docId == request.auth.uid || docId == request.auth.uid + '__' + request.resource.data.id)
         && emailVerifiedOrGoogle()
+        && request.resource.data.id is string && request.resource.data.id.size() > 0
         && request.resource.data.owner == email()
+        && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.reviewStatus == 'pending';
       allow update: if isAdmin()
-        || (isOwner(uid)
+        || ((docId == request.auth.uid || docId.matches(request.auth.uid + '__.+'))
             && request.resource.data.owner == resource.data.owner
+            && (!('id' in resource.data) || request.resource.data.id == resource.data.id)
+            && (!('ownerUid' in resource.data) || request.resource.data.ownerUid == resource.data.ownerUid)
             && (!('reviewStatus' in request.resource.data)
                 || request.resource.data.reviewStatus == resource.data.reviewStatus
                 || emailVerifiedOrGoogle())
@@ -44,7 +49,7 @@ service cloud.firestore {
                         || (('reRegisterAt' in request.resource.data)
                             && (!('reviewedAt' in resource.data)
                                 || request.resource.data.reRegisterAt > resource.data.reviewedAt))))));
-      allow delete: if isOwner(uid) || isAdmin();
+      allow delete: if isAdmin() || (signedIn() && (docId == request.auth.uid || docId.matches(request.auth.uid + '__.+')));
     }
     // 幫測紀錄：本人可寫，登入者可讀
     match /tests/{testId} {
