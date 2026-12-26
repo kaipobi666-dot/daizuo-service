@@ -1,0 +1,49 @@
+# 封測互助平台主站自動部署：push tester/ → Firebase Hosting (kaibo-tester)
+name: Deploy tester platform to Firebase Hosting
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tester/**"
+      - ".github/workflows/deploy-tester-hosting.yml"
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: deploy-tester-hosting
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stage hosting files (allowlist only)
+        run: |
+          set -euo pipefail
+          mkdir -p _hosting/.well-known
+          for f in index.html guide.html privacy.html sw.js manifest.json firebase-config.js icon-192.png icon-512.png robots.txt sitemap.xml google17758e35a9bed446.html; do cp "tester/$f" "_hosting/$f"; done
+          cp tester/.well-known/assetlinks.json _hosting/.well-known/assetlinks.json
+          cat > firebase.json <<'JSON'
+          {"hosting":{"public":"_hosting","ignore":["firebase.json","**/node_modules/**"],"headers":[{"source":"/sw.js","headers":[{"key":"Cache-Control","value":"no-cache"}]},{"source":"/index.html","headers":[{"key":"Cache-Control","value":"no-cache"}]}],"rewrites":[{"source":"**","destination":"/index.html"}]}}
+          JSON
+          ls -R _hosting
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Deploy to Firebase Hosting (live)
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KAIBO_TESTER }}
+        run: |
+          set -euo pipefail
+          if [ -z "${FIREBASE_SERVICE_ACCOUNT:-}" ]; then echo "::error::Missing secret"; exit 1; fi
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx --yes firebase-tools@latest deploy --only hosting --project kaibo-tester --non-interactive
+          rm -f "$RUNNER_TEMP/sa.json"
+      - name: Verify live site
+        run: |
+          set -euo pipefail
+          sleep 5
+          curl -fsS https://kaibo-tester.web.app/sw.js | head -c 300; echo
+          curl -fsS -o /dev/null -w "index %{http_code}\n" https://kaibo-tester.web.app/
