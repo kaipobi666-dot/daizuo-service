@@ -30,7 +30,7 @@ jobs:
           ls -R _hosting
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
       - name: Deploy to Firebase Hosting (live)
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_KAIBO_TESTER }}
