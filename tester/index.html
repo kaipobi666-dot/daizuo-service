@@ -979,9 +979,13 @@ async function initCloud(){
     window.__subscribeScoped=u=>{
       for(const un of (fb._scopedUnsubs||[])){try{un()}catch(e){}}
       fb._scopedUnsubs=[];
-      const sub=(q,fn,tag)=>{fb._scopedUnsubs.push(fsMod.onSnapshot(q,fn,e=>{console.warn(tag+' sync',e&&e.code);if(tag.startsWith('apps')){appsSnapshotLoaded=true;appsSnapshotError=(e&&e.code)||'error'}logError('snapshot',tag+' snapshot',e);render()}))};
+      // 只有大廳基礎查詢（已核准 apps，tag='apps'）失敗才顯示大廳讀取失敗；
+      // 本人/管理員附加查詢被拒不可毒化大廳（2026-12-26 kai 大廳 permission-denied 根因：
+      // 前端只認 email 就當管理員訂閱整集合，rules isAdmin 另要求 Google 登入+信箱已驗證，
+      // 任一不符整集合被拒，大廳跟著掛。修法：大廳永遠走 approved 查詢，管理員全量改附加。）
+      const sub=(q,fn,tag)=>{fb._scopedUnsubs.push(fsMod.onSnapshot(q,fn,e=>{console.warn(tag+' sync',e&&e.code);if(tag==='apps'){appsSnapshotLoaded=true;appsSnapshotError=(e&&e.code)||'error'}logError('snapshot',tag+' snapshot',e);render()}))};
       const mergeApps=(tag)=>snap=>{
-        appsSnapshotLoaded=true;appsSnapshotError='';
+        appsSnapshotLoaded=true;if(tag==='apps-approved')appsSnapshotError='';
         const seen=new Map(remoteApps.filter(a=>a._src!==tag).map(a=>[a._docId,a]));
         snap.forEach(d=>{const a={...d.data()};a._docId=d.id;a._src=tag;a.id=a.id||d.id;a.mine=(a.owner===session);seen.set(d.id,a)});
         remoteApps=[...seen.values()];
@@ -997,16 +1001,17 @@ async function initCloud(){
       };
       const col=n=>fsMod.collection(fb.db,n), wh=(f,v)=>fsMod.where(f,'==',v), qu=(c,...w)=>fsMod.query(c,...w);
       const admin=u&&ADMIN_EMAILS.includes((u.email||'').toLowerCase());
+      // 基礎訂閱所有人一致：大廳已核准＋本人全部狀態＋本人 proofs（提交/親審）
+      sub(qu(col('apps'),wh('reviewStatus','approved')),mergeApps('apps-approved'),'apps');
+      if(u&&u.email)sub(qu(col('apps'),wh('owner',u.email.toLowerCase())),mergeApps('apps-mine'),'apps-mine');
+      if(u&&u.email){
+        sub(qu(col('proofs'),wh('submitter',u.email.toLowerCase())),mergeProofs('proofs-mine'),'proofs-mine');
+        sub(qu(col('proofs'),wh('owner',u.email.toLowerCase())),mergeProofs('proofs-inbox'),'proofs-inbox');
+      }else{pool=[];}
+      // 管理員附加全量（待審佇列/爭議）：rules isAdmin 不符時只少管理檢視，大廳不受影響
       if(admin){
-        sub(col('apps'),mergeApps('apps-all'),'apps');
-        sub(col('proofs'),mergeProofs('proofs-all'),'proofs');
-      }else{
-        sub(qu(col('apps'),wh('reviewStatus','approved')),mergeApps('apps-approved'),'apps');
-        if(u&&u.email)sub(qu(col('apps'),wh('owner',u.email.toLowerCase())),mergeApps('apps-mine'),'apps-mine');
-        if(u&&u.email){
-          sub(qu(col('proofs'),wh('submitter',u.email.toLowerCase())),mergeProofs('proofs-mine'),'proofs-mine');
-          sub(qu(col('proofs'),wh('owner',u.email.toLowerCase())),mergeProofs('proofs-inbox'),'proofs-inbox');
-        }else{pool=[];}
+        sub(col('apps'),mergeApps('apps-all'),'apps-admin');
+        sub(col('proofs'),mergeProofs('proofs-all'),'proofs-admin');
       }
       if(u&&u.email&&fsMod.query&&fsMod.where){
         sub(qu(col('tests'),wh('tester',u.email.toLowerCase())),snap=>{
