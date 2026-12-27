@@ -262,6 +262,16 @@ details.rulesBox{margin:0 0 10px}details.rulesBox>summary{cursor:pointer;font-si
 .setRow button{flex:0 0 auto;padding:9px 14px;font-size:13px;min-height:44px}
 body.bigText{font-size:18px}body.bigText .sub{font-size:15px}body.bigText button{font-size:16px}
 body.calm::after{display:none}body.calm *{animation:none!important;transition:none!important}
+
+/* v39 大廳中間圓心：正中間圓形主按鈕（用 data-tab 選取，switchTab 改 class 不會洗掉） */
+nav{align-items:flex-end;overflow:visible}
+nav button[data-tab="hall"]{position:relative;padding-top:0}
+nav button[data-tab="hall"] .hallCircle{display:flex;align-items:center;justify-content:center;width:58px;height:58px;margin:-24px auto 2px;border-radius:50%;background:linear-gradient(135deg,#ff2a6d,#ff7a18);border:3px solid #070a1e;box-shadow:0 8px 24px rgba(255,42,109,.55),0 0 0 2px rgba(0,240,255,.55);transition:transform .15s}
+nav button[data-tab="hall"] .hallCircle b{font-size:26px;line-height:1}
+nav button[data-tab="hall"]:active .hallCircle{transform:scale(.94)}
+nav button[data-tab="hall"].on{box-shadow:none;color:#fcee0a}
+nav button[data-tab="hall"].on .hallCircle{background:linear-gradient(135deg,#fcee0a,#ff7a18);box-shadow:0 8px 28px rgba(252,238,10,.6),0 0 0 2px rgba(255,42,109,.7)}
+main{padding-bottom:96px}
 </style>
 </head>
 <body>
@@ -303,7 +313,6 @@ body.calm::after{display:none}body.calm *{animation:none!important;transition:no
 </section>
 <section class="tab" id="tab-myapp">
 <div id="verifyBox"></div>
-<div id="linkBox"></div>
 <div id="myAppBox"></div>
 <div class="card" id="adminDisputeCard" style="display:none"><h3 data-i18n="adminTitle">🛡️ 管理員複審（爭議處理）</h3>
 <p class="sub" data-i18n="adminDesc">開發者親審有爭議時由管理員複審。</p>
@@ -391,8 +400,9 @@ body.calm::after{display:none}body.calm *{animation:none!important;transition:no
 </section>
 <section class="tab" id="tab-settings">
 <div class="card"><h3>⚙️ 設定</h3><div id="settingsBox"></div></div>
+<div id="linkBox"></div>
 <div class="card"><h3>ℹ️ 關於</h3>
-<div class="setRow"><div class="grow"><b>版本</b><span id="setVersion">v38</span></div></div>
+<div class="setRow"><div class="grow"><b>版本</b><span id="setVersion">v39</span></div></div>
 <div class="setRow"><div class="grow"><b>隱私權政策</b><span>平台如何處理資料</span></div><button class="ghost" onclick="window.open('privacy.html','_blank')">開啟</button></div>
 <div class="setRow"><div class="grow"><b>上架教學</b><span>12 人 14 天完整說明</span></div><button class="ghost" onclick="window.open('guide.html','_blank')">開啟</button></div>
 <div class="setRow"><div class="grow"><b>回饋平台管理員</b><span>平台問題／建議（不是 App 開發者）</span></div><button class="ghost" onclick="openAdminFeedback()">💬 回饋</button></div>
@@ -400,9 +410,9 @@ body.calm::after{display:none}body.calm *{animation:none!important;transition:no
 </section>
 </main>
 <nav aria-label="主要分頁">
-<button data-tab="hall" class="on"><b>🏠</b><span data-i18n="navHall">媒合大廳</span></button>
 <button data-tab="mine"><b>📋</b><span data-i18n="navMine">我的測試</span></button>
 <button data-tab="myapp"><b>🚀</b><span data-i18n="navMyApp">我的 App</span></button>
+<button data-tab="hall" class="on" aria-label="媒合大廳"><span class="hallCircle"><b>🏠</b></span><span data-i18n="navHall">媒合大廳</span></button>
 <button data-tab="service"><b>⭐</b><span data-i18n="navService">陪跑服務</span></button>
 <button data-tab="settings"><b>⚙️</b><span>設定</span></button>
 </nav>
@@ -489,7 +499,7 @@ remindDesc:'每日簽到追蹤 14 天；2 天未簽到警告、3 天未簽到標
 notifyBtn:'開啟本機提醒通知',notifyOn:'✓ 本機提醒已開啟（非伺服器推播）',
 googleOff:'雲端連線中，稍等一下再點 Google 登入；也可以先用訪客瀏覽大廳。',
 googleOn:'一鍵登入，不用記密碼（測試者本來就有 Google 帳號）。',
-googleAlreadyNote:'⚠️ 已用 Google 登入過？請勿用同信箱註冊，會變兩個帳號、資料不互通。請直接 Google 登入，登入後到「我的 App」綁定信箱密碼，之後兩種方式登入同一帳號。',
+googleAlreadyNote:'⚠️ 已用 Google 登入過？請勿用同信箱註冊，會變兩個帳號、資料不互通。請直接 Google 登入，登入後到「⚙️ 設定」綁定信箱密碼，之後兩種方式登入同一帳號。',
 loginLocal:'Google 一鍵登入最方便；信箱密碼註冊需先驗證信箱。資料雲端同步，換裝置登入同一帳號即可。',
 emailMode:'信箱模式：測試者申請後，你把他的信箱加進 Play Console 測試名單（信箱只在 App 內給雙方，不公開、不私訊）。',
 successDone:'完成 12 人＋14 天',inProgress:'進行中（尚未完成）',
@@ -532,7 +542,7 @@ remindDesc:'Daily check-in for 14 days; 2 missed days = warning, 3 = dropout + a
 notifyBtn:'Enable local reminder notifications',notifyOn:'✓ Local reminders on (not server push)',
 googleOff:'Connecting to cloud — try Google sign-in again in a moment, or browse as guest first.',
 googleOn:'One-tap sign-in, no password to remember.',
-googleAlreadyNote:'⚠️ Already signed in with Google before? Do not register again with the same email — that creates a second account. Sign in with Google, then link an email password under My App so both methods use one account.',
+googleAlreadyNote:'⚠️ Already signed in with Google before? Do not register again with the same email — that creates a second account. Sign in with Google, then link an email password under ⚙️ Settings so both methods use one account.',
 loginLocal:'Google one-tap is easiest; email signup needs verification. Data syncs to the cloud across devices.',
 emailMode:'Email mode: after a tester applies, add their email to your Play Console tester list (emails shared in-app only, never public, no DMs).',
 successDone:'Completed 12 testers + 14 days',inProgress:'In progress (not completed)',
@@ -1231,10 +1241,10 @@ function authErrZh(e){
    'auth/invalid-credential':'帳號或密碼不正確。若曾用 Google 登入，請改按上方 Google 登入',
    'auth/wrong-password':'密碼不正確',
    'auth/user-not-found':'查無此帳號，請先註冊',
-   'auth/email-already-in-use':'此信箱已存在（可能已用 Google 登入）。請改按上方 Google 登入；登入後到「我的 App」綁定信箱密碼，兩種方式就是同一帳號',
+   'auth/email-already-in-use':'此信箱已存在（可能已用 Google 登入）。請改按上方 Google 登入；登入後到「⚙️ 設定」綁定信箱密碼，兩種方式就是同一帳號',
    'auth/credential-already-in-use':'這個登入方式已綁在另一個帳號，無法重複綁定',
    'auth/provider-already-linked':'這個登入方式已經綁好了',
-   'auth/account-exists-with-different-credential':'此信箱已用另一種方式註冊，請改用原本的方式登入（Google 或信箱密碼），登入後到「我的 App」綁定另一種',
+   'auth/account-exists-with-different-credential':'此信箱已用另一種方式註冊，請改用原本的方式登入（Google 或信箱密碼），登入後到「⚙️ 設定」綁定另一種',
    'auth/requires-recent-login':'為了安全，請登出重新登入後再綁定',
    'auth/weak-password':'密碼太弱，至少 6 個字元',
    'auth/invalid-email':'信箱格式不正確',
@@ -1331,7 +1341,7 @@ document.getElementById('btnLoginSubmit').onclick=async()=>{
   }
   const hash='sha256:'+await sha(email+'|'+pass+'|tester-platform');
   if(loginMode==='register'){
-    if(accounts[email]){setLoginMode('login');err.textContent=lang==='en'?'Email already exists. If you used Google before, sign in with Google above, then link a password under My App.':'此信箱已存在。若曾用 Google 登入，請改按上方 Google 登入，登入後到「我的 App」綁定信箱密碼。';return}
+    if(accounts[email]){setLoginMode('login');err.textContent=lang==='en'?'Email already exists. If you used Google before, sign in with Google above, then link a password under ⚙️ Settings.':'此信箱已存在。若曾用 Google 登入，請改按上方 Google 登入，登入後到「⚙️ 設定」綁定信箱密碼。';return}
     accounts[email]={hash,data:freshData(),createdAt:Date.now(),deviceId};
     
     enterSession(email);toast(lang==='en'?'Registered (local account)':'註冊成功（本機帳號）');
@@ -1398,7 +1408,7 @@ function renderLinkBox(){
   if(sig===_linkSig&&box.innerHTML)return; // 輸入密碼中不被 render 洗掉
   _linkSig=sig;
   const en=lang==='en';
-  if(isGuest()){box.innerHTML='';return}
+  if(isGuest()){box.innerHTML=`<div class="card"><h3>🔗 ${en?'Link sign-in methods':'綁定登入方式（同一帳號）'}</h3><p class="sub">${en?'Sign in first (Google or email/password), then link the other method here so both use one account.':'先登入（Google 或信箱密碼），再回 ⚙️ 設定這裡綁定另一種方式，兩種登入同一帳號、資料互通。'}</p><button class="full" onclick="document.getElementById('btnAcct').click()">${en?'Sign in':'登入'}</button></div>`;return}
   if(!cloudReady||!cloudUser){
     box.innerHTML=`<div class="card"><h3>🔗 ${en?'Link sign-in methods':'綁定登入方式'}</h3><p class="sub">${en?'Linking needs cloud sign-in. Sign in with Google or email/password first.':'綁定需要雲端登入。請先用 Google 或信箱密碼登入，再回來綁定另一種方式，同一帳號資料互通。'}</p></div>`;return}
   const hasGoogle=ids.includes('google.com'),hasPass=ids.includes('password');
@@ -1621,7 +1631,23 @@ function render(){
   nb.textContent=('Notification' in window&&Notification.permission==='granted')?T('notifyOn'):T('notifyBtn');
   const sentFb=mySentFeedbacks();
   document.getElementById('myFeedbackBox').innerHTML=sentFb.length?`<div class="card"><h3>💬 我送出的回饋／問題（${sentFb.length}）</h3>${sentFb.slice(0,10).map(f=>feedbackRow(f,false)).join('')}</div>`:'';
-  document.getElementById('myTests').innerHTML=(S.myTests.length?`<div class="notice">${T('trust')} <b>${S.trust==null?100:S.trust}</b></div>`:'')+(S.myTests.length?S.myTests.map(t=>{
+  const _today=new Date().toDateString();
+  const _act=S.myTests.filter(t=>!t.dropped&&t.status==='approved'&&Math.floor((Date.now()-t.start)/DAY)<14);
+  const _todo=_act.filter(t=>!(t.checkins||[]).includes(_today));
+  const _due=S.myTests.filter(t=>!t.dropped&&t.status==='approved'&&Math.floor((Date.now()-t.start)/DAY)>=14&&t.day14Status!=='approved');
+  const _pend=S.myTests.filter(t=>!t.dropped&&t.status==='pending');
+  const _done=S.myTests.filter(t=>t.day0Status==='approved'&&t.day14Status==='approved');
+  const _near=_act.length?Math.min(..._act.map(t=>Math.max(0,14-Math.floor((Date.now()-t.start)/DAY)))):null;
+  const _prio=t=>{const left=Math.max(0,14-Math.floor((Date.now()-t.start)/DAY));
+    if(t.dropped||(t.day0Status==='approved'&&t.day14Status==='approved'))return 9;
+    if(t.status==='approved'&&left===0&&t.day14Status!=='approved')return 0;
+    if(t.status==='approved'&&!(t.checkins||[]).includes(_today))return 1;
+    if(t.status==='pending')return 2;
+    if(t.status==='approved')return 3;
+    return 5};
+  const _sorted=S.myTests.slice().sort((a,b)=>(_prio(a)-_prio(b))||(a.start-b.start));
+  const _summary=S.myTests.length?`<div class="card"><h3>📋 我的測試總覽</h3><div class="statGrid"><div><b>${_act.length}</b><span>幫測中</span></div><div><b>${_todo.length}</b><span>今日待簽到</span></div><div><b>${_pend.length}</b><span>待親審</span></div><div><b>${_done.length}</b><span>已完成</span></div></div><p class="sub">${T('trust')} <b>${S.trust==null?100:S.trust}</b>${_near!=null?'・最近到期還剩 '+_near+' 天':''}${_due.length?'・⚠️ '+_due.length+' 個到期未交 Day14':''}</p>${_todo.length?`<button class="full" onclick="checkinAll()">✅ 一鍵簽到全部幫測（${_todo.length} 個）</button>`:_act.length?'<p class="sub">✓ 今天的幫測都簽到了</p>':''}</div>`:'';
+  document.getElementById('myTests').innerHTML=_summary+(S.myTests.length?_sorted.map(t=>{
     const days=Math.floor((Date.now()-t.start)/DAY),left=Math.max(0,14-days);
     const complete=t.day0Status==='approved'&&t.day14Status==='approved'&&!!t.finalFeedback;
     const missed=Math.floor((Date.now()-(t.lastActivity||t.start))/DAY);
@@ -1633,6 +1659,7 @@ function render(){
     <div class="sub">${t.dropped?T('dropped'):complete?T('doneBadge'):left===0?T('incomplete'):T('dayOf')+' '+(days+1)+' / 14 '+T('days')+' · '+T('daysLeft')+' '+left+' '+T('days')}</div>
     ${!t.dropped&&t.status==='approved'&&missed>=2&&left>0?`<div class="sub" style="color:var(--red)">${T('warnMiss').replace('{n}',missed)}</div>`:''}
     ${dayStrip(t)}
+    <div class="notice" style="margin:8px 0">⏭ 下一步：${complete?'已完成，等開發者申請正式版':t.dropped?'已掉隊，去大廳重新幫測':t.status==='pending'?'等開發者親審（48 小時逾時自動通過）':t.status==='rejected'?'看拒絕原因，可申訴或重新上傳':t.status==='approved'&&left===0?'交第 14 天截圖＋文字回饋':t.status==='approved'&&!(t.checkins||[]).includes(new Date().toDateString())?'今天打開 App 簽到，防掉隊':'今天已簽到，明天再來'}</div>
     ${t.status==='pending'&&pool.find(x=>x.id===t.proofId)?`<div class="sub"><b>${reviewCountdownText(pool.find(x=>x.id===t.proofId))}</b></div>`:''}
     <div class="sub">👑 開發者：${esc(t.owner||'—')}・該 App 人數 ${(findApp(t.appId)||{}).have==null?'—':(findApp(t.appId).have+'/'+seatsOf(findApp(t.appId))+'，還缺 '+Math.max(0,seatsOf(findApp(t.appId))-findApp(t.appId).have))}</div>
     ${pool.find(x=>x.id===t.proofId)?`<div class="sub">${aiFlagText(pool.find(x=>x.id===t.proofId))}</div>`:''}
@@ -1641,13 +1668,13 @@ function render(){
     ${t.shot?`<img loading="lazy" decoding="async" class="proofImg" style="max-width:140px" src="${t.shot}" alt="day0 proof">`:''}
     ${t.finalShot?`<img loading="lazy" decoding="async" class="proofImg" style="max-width:140px" src="${t.finalShot}" alt="day14 proof">`:''}
     </div></div>
-    ${flowStepsHtml(t)}
+    <details class="rulesBox"><summary>流程進度</summary>${flowStepsHtml(t)}</details>
     <div class="btnrow"><button class="ghost" onclick="openFeedback('${t.appId}','feedback')">💬 回饋開發者</button><button class="ghost" onclick="openFeedback('${t.appId}','issue')">🐞 遇到問題回報</button></div>
     ${t.status==='rejected'?`<div class="btnrow"><button onclick="openJoin('${t.appId}')">${T('rejected')}</button><button class="ghost" onclick="disputeProof('${t.proofId}')">${T('dispute')}</button></div>`:''}
     ${t.status==='approved'&&left===0&&t.day14Status!=='approved'&&!t.dropped?`<button class="full" onclick="openFinal('${t.appId}')">${T('submitFinal')}</button>`:''}
-    ${t.status==='approved'&&left>0&&!t.dropped?`<button class="ghost full" onclick="checkin('${t.appId}')">${t.checkins&&t.checkins.includes(new Date().toDateString())?T('checked'):T('checkin')}</button>`:''}
+    ${t.status==='approved'&&left>0&&!t.dropped?`<button class="full" ${t.checkins&&t.checkins.includes(new Date().toDateString())?'disabled':''} onclick="checkin('${t.appId}')">${t.checkins&&t.checkins.includes(new Date().toDateString())?'✓ '+T('checked'):T('checkin')}</button>`:''}
     </div>`}).join('')
-    :`<div class="card"><h3>${T('noTests')}</h3><p class="sub">${T('noTestsDesc')}</p></div>`);
+    :`<div class="card"><h3>${T('noTests')}</h3><p class="sub">${T('noTestsDesc')}</p><button class="full" onclick="switchTab('hall')">🏠 去媒合大廳幫測</button></div>`);
   renderDisputes();renderVerifyBox();renderLinkBox();
   // my app + developer review (final judge) + console count check
   const box=document.getElementById('myAppBox');
@@ -2017,6 +2044,14 @@ window.checkin=id=>{
   t.checkins.push(today);t.lastActivity=Date.now();
   const g=isDemoTest(t)?0:grantCredit(2,'checkin');save();render();toast(g?'✓ +'+g:'✓');
 };
+window.checkinAll=()=>{
+  if(!requireLogin(T('loginBtn')))return;
+  const today=new Date().toDateString();let n=0;
+  for(const t of S.myTests){if(t.status==='approved'&&!t.dropped&&Math.floor((Date.now()-t.start)/DAY)<14){t.checkins=t.checkins||[];if(!t.checkins.includes(today)){t.checkins.push(today);t.lastActivity=Date.now();n++}}}
+  let g=0;const d=todayStr();
+  if(!(S.checkinLog||[]).includes(d)){S.checkinLog.push(d);g=grantCredit(2,'daily-checkin')}
+  save();render();toast(n?('✅ 已簽到 '+n+' 個幫測'+(g?'・+'+g+' 信用':'')):'✓ 今天都簽到了');
+};
 document.getElementById('btnNotify').onclick=async()=>{
   if(!('Notification' in window)){toast('Notification API ✗');return}
   const perm=await Notification.requestPermission();
@@ -2178,7 +2213,7 @@ window.copyPrivacy=async()=>{
   catch(e){out.select();document.getElementById('ppMsg').textContent='已全選，請手動複製。'}
 };
 
-/* ---------- 設定區 v38 ---------- */
+/* ---------- 設定區 v38／綁定搬入設定＋大廳中間圓心 v39 ---------- */
 const SETKEY='tester-settings-v1';
 let userSettings={};try{userSettings=JSON.parse(localStorage.getItem(SETKEY))||{}}catch(e){}
 function applySettings(){document.body.classList.toggle('bigText',!!userSettings.bigText);document.body.classList.toggle('calm',!!userSettings.calm)}
@@ -2194,9 +2229,11 @@ function renderSettings(){
   const notif=('Notification' in window)?Notification.permission:'unsupported';
   const notifTxt=notif==='granted'?'已開啟（本機提醒，非伺服器推播）':notif==='denied'?'已被瀏覽器封鎖，請到瀏覽器設定開啟':notif==='unsupported'?'此瀏覽器不支援':'尚未開啟';
   const verified=guest?'訪客':(cloudUser?(cloudUser.emailVerified?'信箱已驗證':'信箱未驗證'):'雲端連線中');
-  const providers=guest?'—':(providerIds().join('、')||'—');
+  const _ids=providerIds();const providers=guest?'—':(_ids.map(x=>x==='google.com'?'Google':x==='password'?'信箱密碼':x).join('、')||'—');
+  const linkTxt=guest?'登入後可綁定 Google／信箱密碼，同一帳號':(_ids.includes('google.com')&&_ids.includes('password')?'✅ Google＋信箱密碼都綁好了':_ids.includes('google.com')?'已綁 Google，尚未綁信箱密碼':_ids.includes('password')?'已綁信箱密碼，尚未綁 Google':'尚未偵測到綁定方式');
   box.innerHTML=
   `<div class="setRow"><div class="grow"><b>👤 帳號</b><span>${guest?'訪客模式（只能瀏覽）':esc(session)}<br>${verified}・登入方式 ${esc(providers)}</span></div><button class="ghost" onclick="document.getElementById('btnAcct').click()">${guest?'登入':'登出／切換'}</button></div>`
+  +`<div class="setRow"><div class="grow"><b>🔗 綁定登入方式</b><span>${linkTxt}</span></div><button class="ghost" onclick="document.getElementById('linkBox').scrollIntoView({behavior:'smooth',block:'start'})">${guest?'查看':'去綁定'}</button></div>`
   +`<div class="setRow"><div class="grow"><b>🌐 語言</b><span>目前 ${lang==='en'?'English':'繁體中文'}</span></div><button class="ghost" onclick="setLangSetting()">${lang==='en'?'切中文':'Switch EN'}</button></div>`
   +`<div class="setRow"><div class="grow"><b>🔔 本機提醒通知</b><span>${notifTxt}</span></div><button class="ghost" onclick="document.getElementById('btnNotify').click();setTimeout(renderSettings,800)">${notif==='granted'?'已開啟':'開啟'}</button></div>`
   +`<div class="setRow"><div class="grow"><b>📬 站內通知</b><span>未讀 ${myNotifications().filter(n=>!n.read).length} 則</span></div><button class="ghost" onclick="openNotify()">查看</button></div>`
