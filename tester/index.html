@@ -36,6 +36,8 @@
 ]}
 ]}
 </script>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="dns-prefetch" href="https://firestore.googleapis.com">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#070a1e">
 <meta name="mobile-web-app-capable" content="yes">
@@ -246,6 +248,20 @@ details.blockHelp>summary::-webkit-details-marker{display:none}
 .bigLink:active{transform:scale(.97)}
 .bigLink.group{background:linear-gradient(135deg,#0891b2,#00f0ff);color:#04202b!important;box-shadow:0 8px 24px rgba(0,240,255,.45)}
 .bigLink.optin{background:linear-gradient(135deg,#ff2a6d,#ff7a18);color:#fff!important;box-shadow:0 8px 24px rgba(255,42,109,.5)}
+
+.quickSteps{display:flex;gap:6px;margin:0 0 10px}.quickSteps div{flex:1;text-align:center;background:rgba(0,240,255,.07);border:1px solid var(--line);padding:8px 2px;font-size:12px;line-height:1.35}.quickSteps b{display:block;font-size:15px;color:#fcee0a}
+.hallTools{display:flex;gap:8px;margin:0 0 10px}.hallTools input{flex:1;min-width:0}.hallTools select{width:auto;flex:0 0 118px}
+.miniRow{display:flex;gap:8px;margin:0 0 12px}.miniRow button{flex:1;padding:10px 4px;font-size:13px;min-height:44px}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #fcee0a;outline-offset:2px}
+nav button{min-height:52px}.acct button{min-height:40px}
+.linkHint{font-size:12px;min-height:16px;margin-top:3px}.linkHint.ok{color:#6ee7b7}.linkHint.bad{color:#fda4af}
+details.rulesBox{margin:0 0 10px}details.rulesBox>summary{cursor:pointer;font-size:13px;color:#a5f3fc;padding:6px 0}
+
+.setRow{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}.setRow:first-of-type{border-top:0}
+.setRow .grow b{display:block;font-size:15px}.setRow .grow span{font-size:12px;color:var(--mut);line-height:1.45}
+.setRow button{flex:0 0 auto;padding:9px 14px;font-size:13px;min-height:44px}
+body.bigText{font-size:18px}body.bigText .sub{font-size:15px}body.bigText button{font-size:16px}
+body.calm::after{display:none}body.calm *{animation:none!important;transition:none!important}
 </style>
 </head>
 <body>
@@ -262,13 +278,12 @@ details.blockHelp>summary::-webkit-details-marker{display:none}
 </header>
 <main>
 <section class="tab on" id="tab-hall">
-<div class="notice" id="hallNotice"></div>
-<button class="full" id="btnDiag" onclick="runDiagnosis()" style="margin-bottom:12px">🩺 進度檢查</button>
+<div class="quickSteps" aria-label="三步驟"><div><b>1 登記</b>Group＋opt-in</div><div><b>2 審核</b>72h 免費曝光</div><div><b>3 互測</b>幫測抵扣維持</div></div>
+<div class="btnrow" style="margin-bottom:10px"><button onclick="switchTab('myapp')">🚀 登記我的 App</button><button class="ghost" onclick="document.getElementById('hallList').scrollIntoView({behavior:'smooth'})">🤝 幫測湊人 ↓</button></div>
+<div class="hallTools"><input id="hallSearch" type="search" inputmode="search" autocomplete="off" placeholder="🔍 搜尋 App 名稱" aria-label="搜尋 App 名稱" oninput="hallQuery=this.value;render()"><select id="hallSort" aria-label="大廳排序" onchange="hallSortMode=this.value;render()"><option value="rank">排名</option><option value="lack">還缺最少</option><option value="trust">信任最高</option></select></div>
+<details class="rulesBox"><summary>! 曝光規則（72h／幫測抵扣／親審）</summary><div class="notice" id="hallNotice" style="margin-top:6px"></div></details>
+<div class="miniRow"><button class="ghost" id="btnDiag" onclick="runDiagnosis()">🩺 進度檢查</button><button class="ghost" onclick="openAdminFeedback()">🛡️ 回饋管理員</button><button class="ghost" onclick="openQaPack()">🎯 答題包</button></div>
 <div id="diagBox"></div>
-<div class="card"><h3>🛡️ 意見回饋給平台管理員</h3><p class="sub">平台本身的問題、功能建議、帳號／審核疑問，直接送管理員（不是回饋某個 App 開發者）。管理員回覆後你會收到通知，狀態在「我的測試」看。</p><button class="full ghost" onclick="openAdminFeedback()">💬 回饋平台管理員</button></div>
-<div class="card qaEntry"><h3>🎯 Production access 答題包</h3>
-
-<button class="full ghost" onclick="openQaPack()">開啟答題包入口</button></div>
 <div id="rematchBox"></div>
 <div id="hallList"></div>
 <div class="card" id="platformStats"></div>
@@ -306,8 +321,8 @@ details.blockHelp>summary::-webkit-details-marker{display:none}
 <label data-i18n="fName">App 名稱</label><input id="fName" placeholder="例：我的記帳 App">
 <div class="notice">🛡️ 安全登記：必須填 Play 封測 opt-in 連結＋Google Group 連結，格式驗證通過、平台審核連結可達後上大廳，72 小時免費曝光，之後幫測通過恢復。只從 Google Play 商店安裝，<b>不要安裝 APK 檔案</b>或不明來源程式。</div>
 <div id="linkFields">
-<label>Google Group 連結 *</label><input id="fGroup" placeholder="https://groups.google.com/g/your-testers">
-<label>Play 封測 opt-in 連結 *</label><input id="fOptin" placeholder="https://play.google.com/apps/testing/com.example.app">
+<label for="fGroup">Google Group 連結 *</label><input id="fGroup" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://groups.google.com/g/your-testers" oninput="linkHint('fGroup','hintGroup',validGroup)"><div class="linkHint" id="hintGroup"></div>
+<label for="fOptin">Play 封測 opt-in 連結 *</label><input id="fOptin" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://play.google.com/apps/testing/com.example.app" oninput="linkHint('fOptin','hintOptin',validOptin)"><div class="linkHint" id="hintOptin"></div>
 </div>
 <label data-i18n="fNeed">需要測試者人數</label>
 <select id="fNeed"><option value="14" selected>14（核心 12＋預備 2）</option><option>15</option><option>18</option><option>20</option></select>
@@ -374,12 +389,22 @@ details.blockHelp>summary::-webkit-details-marker{display:none}
 <p class="sub">14 天滿後在 Play Console 申請正式版，問卷重點：如何招募測試者、測試者參與程度、收到什麼回饋、依回饋改了什麼、為什麼 App 已可正式上架。用平台的親審紀錄、簽到、回饋當證據據實填；不要買假測試者、不要評分交換，Google 查到會封號。</p></details>
 <p class="sub">陪跑 NT$1,500 起，不保證湊滿／過審。</p></div>
 </section>
+<section class="tab" id="tab-settings">
+<div class="card"><h3>⚙️ 設定</h3><div id="settingsBox"></div></div>
+<div class="card"><h3>ℹ️ 關於</h3>
+<div class="setRow"><div class="grow"><b>版本</b><span id="setVersion">v38</span></div></div>
+<div class="setRow"><div class="grow"><b>隱私權政策</b><span>平台如何處理資料</span></div><button class="ghost" onclick="window.open('privacy.html','_blank')">開啟</button></div>
+<div class="setRow"><div class="grow"><b>上架教學</b><span>12 人 14 天完整說明</span></div><button class="ghost" onclick="window.open('guide.html','_blank')">開啟</button></div>
+<div class="setRow"><div class="grow"><b>回饋平台管理員</b><span>平台問題／建議（不是 App 開發者）</span></div><button class="ghost" onclick="openAdminFeedback()">💬 回饋</button></div>
+</div>
+</section>
 </main>
-<nav>
+<nav aria-label="主要分頁">
 <button data-tab="hall" class="on"><b>🏠</b><span data-i18n="navHall">媒合大廳</span></button>
 <button data-tab="mine"><b>📋</b><span data-i18n="navMine">我的測試</span></button>
 <button data-tab="myapp"><b>🚀</b><span data-i18n="navMyApp">我的 App</span></button>
 <button data-tab="service"><b>⭐</b><span data-i18n="navService">陪跑服務</span></button>
+<button data-tab="settings"><b>⚙️</b><span>設定</span></button>
 </nav>
 <div id="loginPage"><div class="loginBox">
 <div class="logo">🤝</div>
@@ -439,7 +464,7 @@ details.blockHelp>summary::-webkit-details-marker{display:none}
 <div id="notifyList"></div>
 <p></p><button class="full ghost" onclick="closeNotify()">關閉</button>
 </div></div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="firebase-config.js?v=6"></script>
 <script>
 const ADMIN_EMAILS=['kai.pobi666@gmail.com'];
@@ -563,6 +588,8 @@ function saveReports(){}
 function reportCount(appId){return (reports[appId]||[]).length}
 function validOptin(u){return /^https:\/\/play\.google\.com\/apps\/testing\/[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+\/?$/.test((u||'').trim())}
 function validGroup(u){return /^https:\/\/groups\.google\.com\/(a\/[a-zA-Z0-9.-]+\/)?g\/[a-zA-Z0-9][a-zA-Z0-9._-]*\/?$/.test((u||'').trim())}
+let hallQuery='',hallSortMode='rank';
+function linkHint(inputId,hintId,fn){const v=document.getElementById(inputId).value.trim(),h=document.getElementById(hintId);if(!v){h.textContent='';h.className='linkHint';return}const ok=fn(v);h.textContent=ok?'✓ 格式正確':'✗ 格式不對，請貼完整連結';h.className='linkHint '+(ok?'ok':'bad')}
 let accounts={};try{accounts=JSON.parse(localStorage.getItem(AKEY))||{}}catch(e){}
 try{const old=JSON.parse(localStorage.getItem('tester-accounts-v1'));if(old&&!Object.keys(accounts).length){accounts=old;}}catch(e){}
 let legacyMigrated=false;
@@ -1538,7 +1565,7 @@ function checkAutoApprove(){
   }finally{_autoBusy=false}
 }
 function render(){
-  deriveFromProofs();checkDropouts();checkAutoApprove();updateBell();
+  renderSettings();deriveFromProofs();checkDropouts();checkAutoApprove();updateBell();
   const adm=isAdmin();
   const dc=document.getElementById('adminDisputeCard'),pc=document.getElementById('adminPlatformCard'),ec=document.getElementById('adminErrorCard'),afc=document.getElementById('adminFeedbackCard');
   if(dc)dc.style.display=adm?'':'none';
@@ -1554,7 +1581,10 @@ function render(){
   updateCloudLabel();
   const dropped=S.myTests.filter(t=>t.dropped);
   document.getElementById('rematchBox').innerHTML=dropped.length?`<div class="notice">${T('dropped')}（${dropped.map(t=>esc(t.name)).join('、')}）</div>`:'';
-  const hallApps=ranked();
+  let hallApps=ranked();
+  if(hallQuery.trim()){const q=hallQuery.trim().toLowerCase();hallApps=hallApps.filter(a=>(a.name||'').toLowerCase().includes(q))}
+  if(hallSortMode==='lack')hallApps=hallApps.slice().sort((x,y)=>Math.max(0,seatsOf(x)-x.have)-Math.max(0,seatsOf(y)-y.have));
+  else if(hallSortMode==='trust')hallApps=hallApps.slice().sort((x,y)=>((y.trust==null?100:y.trust)-(x.trust==null?100:x.trust)));
   document.getElementById('hallList').innerHTML=hallApps.length?hallApps.map((a,i)=>{
     const t=S.myTests.find(x=>x.appId===a.id&&!x.dropped),lack=Math.max(0,seatsOf(a)-a.have);
     let btn='';
@@ -1571,7 +1601,7 @@ function render(){
     <h3>${esc(a.name)} ${a.mine?`<span class="pill ok">${T('mine')}</span>`:''}${a.boostUntil&&a.boostUntil>Date.now()?'<span class="pill gold">⚡</span>':''}</h3>
     <div class="sub">${esc(a.desc||'Android closed test')}</div>
     <div><span class="pill">${coreReserveText(a)}</span><span class="pill ${lack?'warn':'ok'}">${lack?T('lack')+' '+lack:T('full')}</span><span class="pill">${T('credit')} ${a.credit}</span><span class="pill gold">${T('trust')} ${a.trust==null?100:a.trust}</span><span class="pill grey">${a.mode==='email'?'✉️ Email':'🔗 Link'}</span>${exposurePill(a)}</div>
-    ${seatStrip(a)}</div></div>${btn}<div class="btnrow" style="margin-top:8px">${shareBtn}${fbBtns}${reportBtn}</div></div>`}).join(''):(!appsSnapshotLoaded?`<div class="card"><h3>⏳ 大廳載入中</h3><p class="sub">正在讀取雲端登記…</p></div>`:appsSnapshotError?`<div class="card"><h3>⚠️ 大廳讀取失敗</h3><p class="sub">雲端登記讀不到（${esc(appsSnapshotError)}），不是沒有登記。請重新整理；持續失敗請回報管理員檢查授權網域/API 金鑰限制。</p><button class="full" onclick="location.reload()">重新整理</button></div>`:`<div class="card"><h3>${T('emptyHall')}</h3><p class="sub">${T('emptyHallDesc')}</p><button class="full" onclick="switchTab('myapp')">${T('emptyHallBtn')}</button></div>`);
+    ${seatStrip(a)}</div></div>${btn}<div class="btnrow" style="margin-top:8px">${shareBtn}${fbBtns}${reportBtn}</div></div>`}).join(''):(hallQuery.trim()&&appsSnapshotLoaded&&!appsSnapshotError?`<div class="card"><h3>🔍 找不到「${esc(hallQuery.trim())}」</h3><p class="sub">換個關鍵字，或清除搜尋看全部。</p><button class="full ghost" onclick="hallQuery='';document.getElementById('hallSearch').value='';render()">清除搜尋</button></div>`:!appsSnapshotLoaded?`<div class="card"><h3>⏳ 大廳載入中</h3><p class="sub">正在讀取雲端登記…</p></div>`:appsSnapshotError?`<div class="card"><h3>⚠️ 大廳讀取失敗</h3><p class="sub">雲端登記讀不到（${esc(appsSnapshotError)}），不是沒有登記。請重新整理；持續失敗請回報管理員檢查授權網域/API 金鑰限制。</p><button class="full" onclick="location.reload()">重新整理</button></div>`:`<div class="card"><h3>${T('emptyHall')}</h3><p class="sub">${T('emptyHallDesc')}</p><button class="full" onclick="switchTab('myapp')">${T('emptyHallBtn')}</button></div>`);
   const realCases=remoteApps.filter(a=>a&&(a.completed===true||a.reviewStatus==='completed'));
   const approvedApps=[...new Map(remoteApps.filter(a=>a&&!a.demo&&(a.reviewStatus==='approved'||a.completed===true||a.reviewStatus==='completed')).map(a=>[(a.owner||'')+'|'+a.id,a])).values()];
   const inProgress=approvedApps.filter(a=>!(a.completed===true||a.reviewStatus==='completed'));
@@ -1608,8 +1638,8 @@ function render(){
     ${pool.find(x=>x.id===t.proofId)?`<div class="sub">${aiFlagText(pool.find(x=>x.id===t.proofId))}</div>`:''}
     ${t.note?`<div class="sub">${T('note')}：${esc(t.note)}</div>`:''}
     ${t.finalFeedback?`<div class="sub">${T('feedbackLabel')}：${esc(t.finalFeedback)}</div>`:''}
-    ${t.shot?`<img class="proofImg" style="max-width:140px" src="${t.shot}" alt="day0 proof">`:''}
-    ${t.finalShot?`<img class="proofImg" style="max-width:140px" src="${t.finalShot}" alt="day14 proof">`:''}
+    ${t.shot?`<img loading="lazy" decoding="async" class="proofImg" style="max-width:140px" src="${t.shot}" alt="day0 proof">`:''}
+    ${t.finalShot?`<img loading="lazy" decoding="async" class="proofImg" style="max-width:140px" src="${t.finalShot}" alt="day14 proof">`:''}
     </div></div>
     ${flowStepsHtml(t)}
     <div class="btnrow"><button class="ghost" onclick="openFeedback('${t.appId}','feedback')">💬 回饋開發者</button><button class="ghost" onclick="openFeedback('${t.appId}','issue')">🐞 遇到問題回報</button></div>
@@ -1646,7 +1676,7 @@ ${a.consoleUpdatedAt?`<p class="sub">更新 ${new Date(a.consoleUpdatedAt).toLoc
       <span class="pill ${pr.status==='approved'?'ok':pr.status==='rejected'||pr.status==='disputed'?'bad':'warn'}">${statusTxt(pr.status)} ${pr.stage==='day0'?(pr.countApplied?'· '+T('counted'):'· '+T('notCounted')):''}</span>${pr.dupFlag?`<span class="pill bad">${T('dupShot')}</span>`:''}</h3>
       <div class="sub">${T('joinedAt')}：${new Date(pr.createdAt).toLocaleString()}<br>${T('note')}：${esc(pr.note||'')}
       <br>${T('devLayer')}：${statusTxt(pr.devStatus)}${pr.devReason?'（'+esc(pr.devReason)+'）':''} · ${T('finalLayer')}：${statusTxt(pr.status)}<br>👤 上傳者信用 ${pr.submitterCredit==null?'—':pr.submitterCredit}・信任 ${pr.submitterTrust==null?'—':pr.submitterTrust}・提交 ${Math.max(0,Math.floor((Date.now()-pr.createdAt)/DAY))} 天前${pr.devStatus==='pending'?'<br><b>'+reviewCountdownText(pr)+'</b>':''}${pr.autoApproved?'<br>⏰ 48 小時逾時自動通過（信任 -5）':''}<br>${aiFlagText(pr)}</div>
-      ${pr.shot?`<img class="proofImg" src="${pr.shot}" alt="proof">`:`<p class="sub">${T('noShot')}</p>`}
+      ${pr.shot?`<img loading="lazy" decoding="async" class="proofImg" src="${pr.shot}" alt="proof">`:`<p class="sub">${T('noShot')}</p>`}
       ${pr.devStatus==='pending'?`<label>${T('fakeReason')}</label>
       <select id="devReason-${pr.id}"><option value="">—</option><option value="r1">${T('r1')}</option><option value="r2">${T('r2')}</option><option value="r3">${T('r3')}</option><option value="r4">${T('r4')}</option><option value="r5">${T('r5')}</option></select>
       <input id="devOther-${pr.id}" placeholder="${T('r5')}" style="margin-top:8px">
@@ -1723,7 +1753,7 @@ function renderDisputes(){
   const disputes=pool.filter(p=>p.status==='disputed');
   box.innerHTML=disputes.length?disputes.map(p=>`<div class="card" style="box-shadow:none"><h3>${esc(p.appName)}</h3>
   <div class="sub">${T('submitter')}：${esc(p.submitter)}<br>${T('note')}：${esc(p.note||'')}<br>${T('devLayer')}：${p.devStatus==='approved'?'✅':p.devStatus==='rejected'?'🚫':'⏳'} ${esc(p.devReason||'')}</div>
-  ${p.shot?`<img class="proofImg" src="${p.shot}" alt="proof">`:''}
+  ${p.shot?`<img loading="lazy" decoding="async" class="proofImg" src="${p.shot}" alt="proof">`:''}
   <div class="btnrow"><button class="okbtn" onclick="adminResolve('${p.id}',true)">${T('real')}</button><button class="danger" onclick="adminResolve('${p.id}',false)">${T('fake')}</button></div></div>`).join('')
   :`<p class="sub">—</p>`;
   renderPlatformReview();
@@ -2147,10 +2177,39 @@ window.copyPrivacy=async()=>{
   try{await navigator.clipboard.writeText(out.value);toast('📋 已複製隱私權政策')}
   catch(e){out.select();document.getElementById('ppMsg').textContent='已全選，請手動複製。'}
 };
+
+/* ---------- 設定區 v38 ---------- */
+const SETKEY='tester-settings-v1';
+let userSettings={};try{userSettings=JSON.parse(localStorage.getItem(SETKEY))||{}}catch(e){}
+function applySettings(){document.body.classList.toggle('bigText',!!userSettings.bigText);document.body.classList.toggle('calm',!!userSettings.calm)}
+function saveSettings(){try{localStorage.setItem(SETKEY,JSON.stringify(userSettings))}catch(e){}applySettings();renderSettings()}
+window.toggleSetting=k=>{userSettings[k]=!userSettings[k];saveSettings();toast(userSettings[k]?'✅ 已開啟':'已關閉')};
+window.setLangSetting=()=>{lang=lang==='en'?'zh':'en';localStorage.setItem(LANGKEY,lang);applyLang()};
+window.clearLocalCache=async()=>{try{if('caches' in window){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}toast('🧹 本機快取已清，重新載入');setTimeout(()=>location.reload(),600)};
+window.copyPlatformLink=async()=>{try{await navigator.clipboard.writeText('https://kaibo-tester.web.app');toast('📋 已複製平台連結')}catch(e){toast('複製失敗，請手動複製 kaibo-tester.web.app')}};
+function renderSettings(){
+  try{void userSettings}catch(e){return}
+  const box=document.getElementById('settingsBox');if(!box)return;
+  const guest=isGuest();
+  const notif=('Notification' in window)?Notification.permission:'unsupported';
+  const notifTxt=notif==='granted'?'已開啟（本機提醒，非伺服器推播）':notif==='denied'?'已被瀏覽器封鎖，請到瀏覽器設定開啟':notif==='unsupported'?'此瀏覽器不支援':'尚未開啟';
+  const verified=guest?'訪客':(cloudUser?(cloudUser.emailVerified?'信箱已驗證':'信箱未驗證'):'雲端連線中');
+  const providers=guest?'—':(providerIds().join('、')||'—');
+  box.innerHTML=
+  `<div class="setRow"><div class="grow"><b>👤 帳號</b><span>${guest?'訪客模式（只能瀏覽）':esc(session)}<br>${verified}・登入方式 ${esc(providers)}</span></div><button class="ghost" onclick="document.getElementById('btnAcct').click()">${guest?'登入':'登出／切換'}</button></div>`
+  +`<div class="setRow"><div class="grow"><b>🌐 語言</b><span>目前 ${lang==='en'?'English':'繁體中文'}</span></div><button class="ghost" onclick="setLangSetting()">${lang==='en'?'切中文':'Switch EN'}</button></div>`
+  +`<div class="setRow"><div class="grow"><b>🔔 本機提醒通知</b><span>${notifTxt}</span></div><button class="ghost" onclick="document.getElementById('btnNotify').click();setTimeout(renderSettings,800)">${notif==='granted'?'已開啟':'開啟'}</button></div>`
+  +`<div class="setRow"><div class="grow"><b>📬 站內通知</b><span>未讀 ${myNotifications().filter(n=>!n.read).length} 則</span></div><button class="ghost" onclick="openNotify()">查看</button></div>`
+  +`<div class="setRow"><div class="grow"><b>🔠 大字模式</b><span>字體放大，較好讀</span></div><button class="ghost" onclick="toggleSetting('bigText')">${userSettings.bigText?'✓ 開':'關'}</button></div>`
+  +`<div class="setRow"><div class="grow"><b>🌙 減少動效</b><span>關閉掃描線與動畫，省電不刺眼</span></div><button class="ghost" onclick="toggleSetting('calm')">${userSettings.calm?'✓ 開':'關'}</button></div>`
+  +`<div class="setRow"><div class="grow"><b>🔗 平台連結</b><span>kaibo-tester.web.app</span></div><button class="ghost" onclick="copyPlatformLink()">複製</button></div>`
+  +`<div class="setRow"><div class="grow"><b>🧹 清除本機快取</b><span>只清這台裝置快取，不刪雲端資料／帳號</span></div><button class="ghost" onclick="clearLocalCache()">清除</button></div>`;
+}
+applySettings();
 /* ---------- tabs / init ---------- */
 function switchTab(name){
   document.querySelectorAll('.tab').forEach(t=>t.className='tab'+(t.id==='tab-'+name?' on':''));
-  document.querySelectorAll('nav button').forEach(b=>b.className=b.dataset.tab===name?'on':'');
+  document.querySelectorAll('nav button').forEach(b=>{b.className=b.dataset.tab===name?'on':'';if(b.dataset.tab===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   window.scrollTo(0,0);
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
