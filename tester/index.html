@@ -297,6 +297,7 @@ main{padding-bottom:96px}
 <div id="rematchBox"></div>
 <div id="hallList"></div>
 <div class="card" id="platformStats"></div>
+<div class="card" id="inviteBox"></div>
 <h3 style="margin:18px 0 10px">⭐ 推薦</h3>
 <div id="recommendBox"></div>
 <h3 id="wallTitle" style="margin:18px 0 10px" data-i18n="wall">🏆 成功案例牆（12 人＋14 天完成）</h3>
@@ -862,6 +863,61 @@ window.shareApp=async id=>{
   if(navigator.share){try{await navigator.share({title:a.name+' 封測集氣',text,url});toast('📣 已分享'+awardShare(a.id));return}catch(e){if(e&&e.name==='AbortError')return}}
   toast(await copyText(text)?'📋 集氣分享文已複製，貼到 Threads／社群招人'+awardShare(a.id):'複製失敗，請手動複製網址：'+url);
 };
+/* ---------- 邀請排行榜 v41 ----------
+   規則：專屬連結 ?ref=<uid>；被邀請者帳號建立 7 天內登入才歸因（防舊帳號灌水）；
+   邀請人每成功邀請 1 位 +5 信用（計入每日上限 20，額滿延後領）；
+   歸因紀錄存 reports 集合 appId='invite:<uid>'（既有 rules：登入者可讀、by=本人建立，管理員可刪假邀請）。
+   誠實限制：無後端驗證，分身帳號仍可能灌水，管理員抽查刪除。 */
+try{const _ref=new URLSearchParams(location.search).get('ref');if(_ref&&/^[A-Za-z0-9]{10,40}$/.test(_ref))localStorage.setItem('tester-ref',_ref)}catch(e){}
+function inviteCounts(){const m={};for(const k of Object.keys(reports)){if(!k.startsWith('invite:'))continue;const uid=k.slice(7);const bys=[...new Set((reports[k]||[]).map(r=>(r.by||'').toLowerCase()).filter(Boolean))];if(bys.length)m[uid]=bys}return m}
+function maskEmail(e){const[a,b]=String(e||'').split('@');return b?(a.slice(0,2)+'***@'+b):'開發者'}
+function inviteName(uid){const a=remoteApps.find(x=>x.ownerUid===uid&&x.owner);if(a)return maskEmail(a.owner);if(cloudUser&&cloudUser.uid===uid)return maskEmail(session)+'（你）';return '開發者 '+uid.slice(-4)}
+function renderInviteBoard(){
+  const box=document.getElementById('inviteBox');if(!box)return;
+  const counts=inviteCounts();
+  const rows=Object.entries(counts).map(([uid,bys])=>({uid,n:bys.length})).sort((a,b)=>b.n-a.n).slice(0,5);
+  const mine=(cloudUser&&counts[cloudUser.uid])?counts[cloudUser.uid].length:0;
+  const guest=isGuest();
+  box.innerHTML='<h3>🏆 邀請排行榜</h3>'
+   +'<p class="sub">分享你的專屬邀請連結，新朋友登入加入，你每邀請 1 位 +5 信用（每日上限 20）。信用越高大廳排名越前。</p>'
+   +(rows.length?rows.map((r,i)=>'<div class="setRow"><div class="grow"><b>'+['🥇','🥈','🥉','4.','5.'][i]+' '+esc(inviteName(r.uid))+'</b></div><span class="pill gold">邀請 '+r.n+' 位</span></div>').join(''):'<p class="sub">還沒有人上榜，第一名等你來拿。</p>')
+   +(guest?'<button class="full" onclick="requireLogin(\'請先登入取得邀請連結\')">登入取得我的邀請連結</button>'
+     :'<p class="sub">你已邀請 <b>'+mine+'</b> 位</p><button class="full" onclick="shareInvite()">📣 分享我的邀請連結 +2</button>');
+}
+window.shareInvite=async()=>{
+  if(isGuest()||!cloudUser){requireLogin('請先登入取得邀請連結');return}
+  const url='https://kaibo-tester.web.app/?ref='+encodeURIComponent(cloudUser.uid);
+  const text='App 寫完了，卻卡在 Google Play 封測 12 人／14 天？我用封測互助平台免費媒合互測、72 小時免費曝光，你也來登記湊人：'+url;
+  if(navigator.share){try{await navigator.share({title:'封測互助平台邀請',text,url});toast('📣 已分享邀請'+awardShare('invite'));return}catch(e){if(e&&e.name==='AbortError')return}}
+  toast(await copyText(text)?'📋 邀請文已複製，貼到 Threads／社群招人'+awardShare('invite'):'複製失敗，請手動複製網址：'+url);
+};
+async function claimInviteAttribution(u){
+  try{
+    const ref=localStorage.getItem('tester-ref');if(!ref||!u||ref===u.uid)return;
+    if(localStorage.getItem('tester-ref-claimed')===u.uid)return;
+    const created=u.metadata&&u.metadata.creationTime?Date.parse(u.metadata.creationTime):0;
+    if(created&&Date.now()-created>7*DAY){localStorage.setItem('tester-ref-claimed',u.uid);return} // 舊帳號不歸因
+    if(!fb||!cloudReady)return;
+    await cloudWrite('reports','invite:'+ref+'_'+u.email.replace(/[^a-zA-Z0-9]/g,'_'),{appId:'invite:'+ref,by:u.email.toLowerCase(),reason:'invite',at:Date.now()});
+    localStorage.setItem('tester-ref-claimed',u.uid);
+    toast('🎉 邀請歸因完成，邀請你的朋友 +5 信用');
+  }catch(e){console.warn('invite claim',e&&e.code)}
+}
+function claimInviteCredits(){
+  if(isGuest()||!cloudUser)return;
+  const bys=(inviteCounts()[cloudUser.uid]||[]).filter(b=>b!==(session||'').toLowerCase());
+  if(!bys.length)return;
+  const today=new Date().toDateString();let granted=0;
+  for(const by of bys){
+    let h=5381;for(let i=0;i<by.length;i++)h=((h<<5)+h+by.charCodeAt(i))>>>0;
+    const why='invite-'+h.toString(36);
+    if((S.creditLog||[]).some(l=>l.why===why))continue;
+    const used=(S.creditLog||[]).filter(l=>l.day===today).reduce((x,l)=>x+(l.amt||0),0);
+    if(used+5>20)break; // 今日額滿，延後明天領，不吃掉
+    granted+=grantCredit(5,why);
+  }
+  if(granted>0){save();render();toast('🏆 邀請成功 +'+granted+' 信用')}
+}
 function qaFeedbackText(){
   const mine=feedbacks.filter(f=>myAppsList().some(a=>a.id===f.appId));
   if(!mine.length)return'（平台尚無回饋紀錄：請測試者用「回饋開發者／回報問題」送出後再產生，或填其他真實管道的回饋例子；不要造假。）';
@@ -1036,6 +1092,7 @@ async function initCloud(){
           fb.fsMod.onSnapshot(fb.fsMod.query(fb.fsMod.collection(fb.db,'feedbacks'),fb.fsMod.where('owner','==',u.email.toLowerCase())),mergeFb,e=>{feedbacksError=(e&&e.code)||'error';console.warn('feedbacks inbox',e&&e.code);logError('snapshot','feedbacks inbox',e);render()});
           fb.fsMod.onSnapshot(fb.fsMod.query(fb.fsMod.collection(fb.db,'feedbacks'),fb.fsMod.where('from','==',u.email.toLowerCase())),mergeFb,e=>{feedbacksError=(e&&e.code)||'error';console.warn('feedbacks sent',e&&e.code);logError('snapshot','feedbacks sent',e);render()});
         }
+        claimInviteAttribution(u);
         cloudSync(); // 背景自動同步：失敗只顯示小字狀態，不跳大提示
         flushErrorLogs();
         if(isAdmin()&&u.emailVerified&&fb._errSub!==u.email&&u.getIdTokenResult){const _errUser=u;
@@ -1116,7 +1173,7 @@ async function initCloud(){
           snap.forEach(d=>{const r=d.data();if(!r.appId||!r.by)return;
             reports[r.appId]=reports[r.appId]||[];
             if(!reports[r.appId].some(x=>x.by===r.by))reports[r.appId].push({by:r.by,reason:r.reason,at:r.at})});
-          render();
+          render();claimInviteCredits();
         },'reports');
       }
     };
@@ -1625,6 +1682,7 @@ function render(){
   const approvedApps=[...new Map(remoteApps.filter(a=>a&&!a.demo&&(a.reviewStatus==='approved'||a.completed===true||a.reviewStatus==='completed')).map(a=>[(a.owner||'')+'|'+a.id,a])).values()];
   const inProgress=approvedApps.filter(a=>!(a.completed===true||a.reviewStatus==='completed'));
   const rate=approvedApps.length?Math.round(realCases.length/approvedApps.length*100):0;
+  renderInviteBoard();
   document.getElementById('platformStats').innerHTML=`<h3>📊 平台歷史</h3>
   <div class="statGrid"><div><b>${approvedApps.length}</b><span>已登記 App</span></div><div><b>${inProgress.length}</b><span>封測進行中</span></div><div><b>${realCases.length}</b><span>已完成案例</span></div><div><b>${approvedApps.length?rate+'%':'—'}</b><span>完成率</span></div></div>
 `;
