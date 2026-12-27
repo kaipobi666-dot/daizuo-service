@@ -265,6 +265,7 @@ details.blockHelp>summary::-webkit-details-marker{display:none}
 <div class="notice" id="hallNotice"></div>
 <button class="full" id="btnDiag" onclick="runDiagnosis()" style="margin-bottom:12px">🩺 進度檢查</button>
 <div id="diagBox"></div>
+<div class="card"><h3>🛡️ 意見回饋給平台管理員</h3><p class="sub">平台本身的問題、功能建議、帳號／審核疑問，直接送管理員（不是回饋某個 App 開發者）。管理員回覆後你會收到通知，狀態在「我的測試」看。</p><button class="full ghost" onclick="openAdminFeedback()">💬 回饋平台管理員</button></div>
 <div class="card qaEntry"><h3>🎯 Production access 答題包</h3>
 
 <button class="full ghost" onclick="openQaPack()">開啟答題包入口</button></div>
@@ -295,6 +296,7 @@ details.blockHelp>summary::-webkit-details-marker{display:none}
 <div class="card" id="adminPlatformCard" style="display:none"><h3 data-i18n="platformReview">🛡️ 平台審核（管理員）</h3>
 <p class="sub" data-i18n="platformReviewDesc">點開連結確認可達才核准曝光；核准後 72 小時免費曝光，之後幫測通過恢復。</p>
 <div id="platformReviewBox"></div></div>
+<div class="card" id="adminFeedbackCard" style="display:none"><h3>🛡️ 管理員回饋收件匣</h3><div id="adminFeedbackBox"></div></div>
 <div class="card" id="adminErrorCard" style="display:none"><h3>🐞 錯誤日誌（管理員）</h3>
 
 <div id="errorLogBox"></div></div>
@@ -677,7 +679,8 @@ window.closeNotify=()=>document.getElementById('notifyModal').className='modal';
 /* ---------- feedbacks：測試者回饋/問題回報 -> 開發者收件匣 -> 回覆/已處理（雲端 feedbacks 集合） ---------- */
 function help(t){return `<details class="help"><summary title="說明">!</summary><span class="sub">${t}</span></details>`}
 let feedbacks=[];let feedbacksError='';
-const FB_CATS={feedback:['好用','想改','功能建議','其他'],issue:['閃退','開不了','登入失敗','卡住／很慢','資料錯誤','其他']};
+const FB_CATS={feedback:['好用','想改','功能建議','其他'],issue:['閃退','開不了','登入失敗','卡住／很慢','資料錯誤','其他'],admin:['平台問題','功能建議','帳號／審核疑問','其他']};
+const ADMIN_FB_APP={id:'platform',name:'封測互助平台',owner:ADMIN_EMAILS[0]};
 function fbKindLabel(f){return f.kind==='issue'?'🐞 問題回報':'💬 回饋'}
 function fbSevLabel(v){return{blocking:'🔴 擋住不能用',major:'🟠 影響使用',minor:'🟡 小問題'}[v]||''}
 function mySentFeedbacks(){return feedbacks.filter(f=>f.from===(session||'').toLowerCase()).sort((a,b)=>b.createdAt-a.createdAt)}
@@ -697,19 +700,32 @@ window.openFeedback=(id,kind)=>{
   document.getElementById('fbText').value='';
   document.getElementById('feedbackModal').className='modal on';
 };
+window.openAdminFeedback=()=>{
+  if(!requireLogin(T('loginBtn')))return;
+  if(isAdmin()){toast('你是管理員，回饋在「我的 App」收件匣看');switchTab('myapp');return}
+  fbAppId='platform';fbKind='admin';
+  document.getElementById('fbTitle').textContent='🛡️ 回饋平台管理員';
+  document.getElementById('fbAppName').textContent='封測互助平台・管理員會收到（不是 App 開發者）';
+  document.getElementById('fbCategory').innerHTML=FB_CATS.admin.map(c=>`<option>${c}</option>`).join('');
+  document.getElementById('fbSeverityWrap').style.display='none';
+  document.getElementById('fbTextLabel').textContent='內容（平台問題／建議）';
+  document.getElementById('fbText').placeholder='例：大廳某張卡片按鈕點不進去／希望新增某功能';
+  document.getElementById('fbText').value='';
+  document.getElementById('feedbackModal').className='modal on';
+};
 document.getElementById('btnCancelFeedback').onclick=()=>document.getElementById('feedbackModal').className='modal';
 document.getElementById('btnConfirmFeedback').onclick=async()=>{
-  const a=findApp(fbAppId)||findListing(fbAppId);if(!a)return;
+  const a=fbKind==='admin'?ADMIN_FB_APP:(findApp(fbAppId)||findListing(fbAppId));if(!a)return;
   const text=document.getElementById('fbText').value.trim();
   if(text.length<4){toast('請寫至少 4 個字，開發者才看得懂');return}
   if(!cloudReady||!cloudUser){toast('❌ 尚未完成雲端登入，未送出，請重新登入');return}
-  const f={id:'fb-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),appId:a.id,appName:a.name,owner:(a.owner||'').toLowerCase(),from:session.toLowerCase(),kind:fbKind,category:document.getElementById('fbCategory').value,severity:fbKind==='issue'?document.getElementById('fbSeverity').value:'',text:text.slice(0,1000),device:document.getElementById('fbDevice').value.trim().slice(0,80),status:'open',devReply:'',createdAt:Date.now()};
+  const f={id:'fb-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),appId:a.id,appName:a.name,owner:(a.owner||'').toLowerCase(),from:session.toLowerCase(),kind:fbKind==='admin'?'feedback':fbKind,category:document.getElementById('fbCategory').value,severity:fbKind==='issue'?document.getElementById('fbSeverity').value:'',text:text.slice(0,1000),device:document.getElementById('fbDevice').value.trim().slice(0,80),status:'open',devReply:'',createdAt:Date.now()};
   try{await cloudWrite('feedbacks',f.id,f)}
   catch(e){logError('write','feedback',e);toast('❌ 未寫入雲端，未送出：'+cloudErrZh(e));return}
   if(!feedbacks.some(x=>x.id===f.id))feedbacks.unshift(f);
   document.getElementById('feedbackModal').className='modal';
-  notifyUser(f.owner,fbKind==='issue'?'issue-report':'tester-feedback',(fbKind==='issue'?'🐞 問題回報：':'💬 測試者回饋：')+a.name,'【'+f.category+(f.severity?'・'+fbSevLabel(f.severity):'')+'】'+f.text+'（到「我的 App」收件匣回覆）',f.id);
-  render();toast('✅ 已送給開發者，狀態在「我的測試」看');
+  notifyUser(f.owner,fbKind==='issue'?'issue-report':'tester-feedback',(fbKind==='admin'?'🛡️ 管理員回饋：封測互助平台':(fbKind==='issue'?'🐞 問題回報：':'💬 測試者回饋：')+a.name),'【'+f.category+(f.severity?'・'+fbSevLabel(f.severity):'')+'】'+f.text+'（到「我的 App」收件匣回覆）',f.id);
+  render();toast(fbKind==='admin'?'✅ 已送給平台管理員，狀態在「我的測試」看':'✅ 已送給開發者，狀態在「我的測試」看');
 };
 window.handleFeedback=async(id)=>{
   const f=feedbacks.find(x=>x.id===id);if(!f||f.owner!==(session||'').toLowerCase())return;
@@ -718,13 +734,13 @@ window.handleFeedback=async(id)=>{
   if(cloudReady&&cloudUser){try{await cloudWrite('feedbacks',id,upd)}catch(e){logError('write','handleFeedback',e);toast('❌ 未寫入雲端，未生效：'+cloudErrZh(e));return}}
   else{toast('❌ 尚未完成雲端登入，未生效');return}
   Object.assign(f,upd);
-  notifyUser(f.from,'feedback-handled','✅ 開發者已處理你的'+(f.kind==='issue'?'問題回報':'回饋')+'：'+f.appName,(upd.devReply?'開發者回覆：'+upd.devReply:'開發者已標記已處理，謝謝你的回饋。'),f.id);
-  render();toast('✅ 已標記已處理，測試者會收到通知');
+  notifyUser(f.from,'feedback-handled','✅ '+(f.appId==='platform'?'管理員':'開發者')+'已處理你的'+(f.kind==='issue'?'問題回報':'回饋')+'：'+f.appName,(upd.devReply?(f.appId==='platform'?'管理員':'開發者')+'回覆：'+upd.devReply:(f.appId==='platform'?'管理員':'開發者')+'已標記已處理，謝謝你的回饋。'),f.id);
+  render();toast('✅ 已標記已處理，對方會收到通知');
 };
 function feedbackRow(f,forDev){
-  return `<div class="testerRow"><h3>${fbKindLabel(f)}・${esc(f.appName||'')} <span class="pill ${f.status==='handled'?'ok':'warn'}">${f.status==='handled'?'✅ 已處理':'⏳ 待開發者處理'}</span>${f.severity?`<span class="pill bad">${fbSevLabel(f.severity)}</span>`:''}</h3>
-  <div class="sub">【${esc(f.category||'')}】${esc(f.text)}<br>${forDev?'來自 '+esc(f.from)+'・':''}${new Date(f.createdAt).toLocaleString()}${f.device?'・'+esc(f.device):''}${f.devReply?'<br>💬 開發者回覆：'+esc(f.devReply):''}</div>
-  ${forDev&&f.status!=='handled'?`<input id="fbReply-${f.id}" placeholder="回覆測試者（選填，例：已修，下一版更新）" style="margin-top:8px"><p></p><button class="okbtn" onclick="handleFeedback('${f.id}')">標記已處理${''}</button>`:''}</div>`;
+  return `<div class="testerRow"><h3>${fbKindLabel(f)}・${esc(f.appName||'')} <span class="pill ${f.status==='handled'?'ok':'warn'}">${f.status==='handled'?'✅ 已處理':(f.appId==='platform'?'⏳ 待管理員處理':'⏳ 待開發者處理')}</span>${f.severity?`<span class="pill bad">${fbSevLabel(f.severity)}</span>`:''}</h3>
+  <div class="sub">【${esc(f.category||'')}】${esc(f.text)}<br>${forDev?'來自 '+esc(f.from)+'・':''}${new Date(f.createdAt).toLocaleString()}${f.device?'・'+esc(f.device):''}${f.devReply?'<br>💬 '+(f.appId==='platform'?'管理員':'開發者')+'回覆：'+esc(f.devReply):''}</div>
+  ${forDev&&f.status!=='handled'?`<input id="fbReply-${f.id}" placeholder="回覆對方（選填，例：已修，下一版更新）" style="margin-top:8px"><p></p><button class="okbtn" onclick="handleFeedback('${f.id}')">標記已處理${''}</button>`:''}</div>`;
 }
 /* 通過後續流程（測試者視角）：親審通過不是結束，14 天走完才完成 */
 function flowStepsHtml(t){
@@ -1524,10 +1540,11 @@ function checkAutoApprove(){
 function render(){
   deriveFromProofs();checkDropouts();checkAutoApprove();updateBell();
   const adm=isAdmin();
-  const dc=document.getElementById('adminDisputeCard'),pc=document.getElementById('adminPlatformCard'),ec=document.getElementById('adminErrorCard');
+  const dc=document.getElementById('adminDisputeCard'),pc=document.getElementById('adminPlatformCard'),ec=document.getElementById('adminErrorCard'),afc=document.getElementById('adminFeedbackCard');
   if(dc)dc.style.display=adm?'':'none';
   if(pc)pc.style.display=adm?'':'none';
   if(ec)ec.style.display=adm?'':'none';
+  if(afc){afc.style.display=adm?'':'none';if(adm){const af=myInboxFeedbacks().filter(f=>f.appId==='platform');const openN=af.filter(f=>f.status==='open').length;document.getElementById('adminFeedbackBox').innerHTML=(openN?`<p class="sub">待處理 ${openN} 筆</p>`:'')+(feedbacksError?`<p class="sub">⚠️ 讀取失敗（${esc(feedbacksError)}），不是尚無回饋。</p><button class="full ghost" onclick="location.reload()">重試</button>`:af.length?af.slice(0,20).map(f=>feedbackRow(f,true)).join(''):'<p class="sub">尚無管理員回饋。使用者在大廳「意見回饋給平台管理員」送出後會出現在這裡。</p>')}}
   renderCheckinVolunteer();if(adm)renderErrorLogs();
   document.getElementById('acctLabel').textContent=isGuest()?T('guestMode'):'👤 '+session;
   document.getElementById('btnAcct').textContent=isGuest()?T('loginBtn'):T('logout');
