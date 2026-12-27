@@ -863,7 +863,8 @@ function logError(category,action,err){
   try{
     const code=(err&&err.code)||'';
     const key=category+'|'+action+'|'+code;
-    if(Date.now()-(_errLast[key]||0)<60000)return null; // 同錯 60 秒內只記一筆，防洗版
+    if(['auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(code))return null; // 用戶自己關閉登入視窗不是系統錯誤
+    if(Date.now()-(_errLast[key]||0)<600000)return null; // 同錯 10 分鐘內只記一筆，防重試洗版（2026-12-27 日誌爆量根因之一）
     _errLast[key]=Date.now();
     const rec={id:'err-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
       category,action:String(action||'').slice(0,120),code,
@@ -983,7 +984,7 @@ async function initCloud(){
       // 本人/管理員附加查詢被拒不可毒化大廳（2026-12-26 kai 大廳 permission-denied 根因：
       // 前端只認 email 就當管理員訂閱整集合，rules isAdmin 另要求 Google 登入+信箱已驗證，
       // 任一不符整集合被拒，大廳跟著掛。修法：大廳永遠走 approved 查詢，管理員全量改附加。）
-      const sub=(q,fn,tag)=>{fb._scopedUnsubs.push(fsMod.onSnapshot(q,fn,e=>{console.warn(tag+' sync',e&&e.code);if(tag==='apps'){appsSnapshotLoaded=true;appsSnapshotError=(e&&e.code)||'error'}logError('snapshot',tag+' snapshot',e);render()}))};
+      const sub=(q,fn,tag)=>{fb._scopedUnsubs.push(fsMod.onSnapshot(q,fn,e=>{console.warn(tag+' sync',e&&e.code);if(tag==='apps'){appsSnapshotLoaded=true;appsSnapshotError=(e&&e.code)||'error'}if(!(tag.endsWith('-admin')&&e&&e.code==='permission-denied'))logError('snapshot',tag+' snapshot',e);render()}))};
       const mergeApps=(tag)=>snap=>{
         appsSnapshotLoaded=true;if(tag==='apps-approved')appsSnapshotError='';
         const seen=new Map(remoteApps.filter(a=>a._src!==tag).map(a=>[a._docId,a]));
@@ -1000,7 +1001,7 @@ async function initCloud(){
         if(outbox.length)scheduleCloudSync();
       };
       const col=n=>fsMod.collection(fb.db,n), wh=(f,v)=>fsMod.where(f,'==',v), qu=(c,...w)=>fsMod.query(c,...w);
-      const admin=u&&ADMIN_EMAILS.includes((u.email||'').toLowerCase());
+      const admin=u&&ADMIN_EMAILS.includes((u.email||'').toLowerCase())&&u.emailVerified&&(u.providerData||[]).some(x=>x.providerId==='google.com'); // 與 rules isAdmin 同條件，否則附加全量查詢必被拒、每次載入都記 permission-denied
       // 基礎訂閱所有人一致：大廳已核准＋本人全部狀態＋本人 proofs（提交/親審）
       sub(qu(col('apps'),wh('reviewStatus','approved')),mergeApps('apps-approved'),'apps');
       if(u&&u.email)sub(qu(col('apps'),wh('owner',u.email.toLowerCase())),mergeApps('apps-mine'),'apps-mine');
@@ -1039,11 +1040,13 @@ function updateCloudLabel(){
   const gn=document.getElementById('googleNote');if(gn)gn.textContent=cloudReady?T('googleOn'):T('googleOff');
 }
 function setCloudStatus(txt){cloudStatusText=txt||'';updateCloudLabel()}
+let _syncRetry=0;
 function scheduleCloudSync(){
   if(isGuest())return;
   cloudPending=true;
   clearTimeout(cloudSyncTimer);
-  cloudSyncTimer=setTimeout(()=>cloudSync(),700);
+  const delay=Math.min(700*Math.pow(2,_syncRetry),30000); // 指數退避，上限30秒，不無限700ms重打
+  cloudSyncTimer=setTimeout(()=>cloudSync(),delay);
 }
 async function cloudWrite(col,id,data){
   const{doc,setDoc}=fb.fsMod;
@@ -1072,7 +1075,7 @@ async function cloudSync(opts){
   if(cloudSyncing){for(let i=0;i<50&&cloudSyncing;i++)await new Promise(r=>setTimeout(r,100));if(cloudSyncing){cloudPending=true;scheduleCloudSync();return{ok:false,reason:'busy'}}}
   cloudSyncing=true;cloudPending=false;
   const errors=[];
-  const tryWrite=async(col,id,data)=>{try{await cloudWrite(col,id,data);return true}catch(e){errors.push(col+':'+cloudErrZh(e));logError(col==='apps'||col==='users'?'sync':'write','cloudSync:'+col,e);return false}};
+  const tryWrite=async(col,id,data)=>{const _h=JSON.stringify({...data,updatedAt:0});const _k=col+'/'+id;if(window._writeHash&&window._writeHash[_k]===_h)return true;try{await cloudWrite(col,id,data);(window._writeHash=window._writeHash||{})[_k]=_h;return true}catch(e){errors.push(col+':'+cloudErrZh(e));logError(col==='apps'||col==='users'?'sync':'write','cloudSync:'+col,e);return false}}; // 內容沒變不重寫：舊版每次 save 全量重打 apps/tests/reports，任一筆被規則擋就每輪記錯
   try{
     if(!usersSnapshotLoaded){cloudPending=true;scheduleCloudSync()} // users 快照未到不寫，避免空 logs 蓋掉雲端信用紀錄
     else await tryWrite('users',cloudUser.uid,{email:session,credit:realCredit(),creditLog:S.creditLog||[],trust:S.trust,trustLog:S.trustLog||[],checkinLog:S.checkinLog||[],deviceId,volunteer:!!S.volunteer,checkinStreak:checkinStreak(),lastCheckin:(S.checkinLog||[]).slice(-1)[0]||'',updatedAt:Date.now()});
@@ -1100,8 +1103,8 @@ async function cloudSync(opts){
         const appOk=await tryWrite('apps',docId,payload);
         if(appOk){app.cloudSynced=true;app.pendingUpload=false;app.updatedAt=payload.updatedAt;
           if(payload.reviewStatus==='pending')app.reviewStatus='pending';persistLocal()}
-        else if(!mineRemote||freshReRegister){app.pendingUpload=true;persistLocal();scheduleCloudSync()}
-        else{app.cloudSynced=true;persistLocal();scheduleCloudSync()}
+        else if(!mineRemote||freshReRegister){app.pendingUpload=true;persistLocal()} // 失敗不立刻重排：舊版 700ms 無限重試同一筆被拒寫入，日誌與額度一起爆
+        else{app.cloudSynced=true;persistLocal()}
       }
       setActiveApp(S.activeAppId);
     }
@@ -1136,10 +1139,10 @@ async function cloudSync(opts){
   if(errors.length){
     console.warn('cloudSync',errors);
     if(opts.notify)toast('❌ '+errors[0]+'（已自動記錄錯誤日誌）'); // 只有用戶剛做的動作才跳大提示
-    else setCloudStatus('☁️ 同步待重試'); // 背景同步失敗只顯示小字狀態
+    else{_syncRetry=Math.min(_syncRetry+1,6);setCloudStatus('☁️ 同步待重試')} // 背景失敗退避，不跳大提示
     return{ok:false,errors};
   }
-  setCloudStatus('');purgeLegacyLocal();
+  _syncRetry=0;setCloudStatus('');purgeLegacyLocal();
   if(opts.notify)toast('☁️ 已同步到雲端');
   if(cloudPending)scheduleCloudSync();
   return{ok:true};
