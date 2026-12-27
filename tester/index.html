@@ -845,13 +845,22 @@ function toast(m){const t=document.getElementById('toast');t.textContent=m;t.cla
 async function copyText(txt){try{await navigator.clipboard.writeText(txt);return true}catch(e){
   const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
   let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();return ok}}
+/* 分享加分：登入分享 +2 信用，同一目標每天只給一次（防刷），計入每日上限 20 */
+function awardShare(key){
+  if(isGuest())return '（登入後分享 +2 信用）';
+  const why='share-'+key,today=new Date().toDateString();
+  if((S.creditLog||[]).some(l=>l.why===why&&l.day===today))return '（今天分享已加過分）';
+  const g=grantCredit(2,why);
+  if(g>0){save();render();return '・+'+g+' 信用 🎉'}
+  return '（今日信用已達上限 20）';
+}
 window.shareApp=async id=>{
   const a=findApp(id)||(S.myApp&&S.myApp.id===id?S.myApp:null);if(!a){toast('找不到這個 App');return}
   const lack=Math.max(0,seatsOf(a)-(a.have||0));
   const url=location.origin+location.pathname+'?app='+encodeURIComponent(a.id);
   const text='🔥 集氣中：'+a.name+' 封閉測試 '+(a.have||0)+'/'+seatsOf(a)+' 人'+(lack?'，還缺 '+lack+' 人':'，已湊滿')+'。加入互測、保留 14 天，幫開發者申請正式版：'+url;
-  if(navigator.share){try{await navigator.share({title:a.name+' 封測集氣',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
-  toast(await copyText(text)?'📋 集氣分享文已複製，貼到 Threads／社群招人':'複製失敗，請手動複製網址：'+url);
+  if(navigator.share){try{await navigator.share({title:a.name+' 封測集氣',text,url});toast('📣 已分享'+awardShare(a.id));return}catch(e){if(e&&e.name==='AbortError')return}}
+  toast(await copyText(text)?'📋 集氣分享文已複製，貼到 Threads／社群招人'+awardShare(a.id):'複製失敗，請手動複製網址：'+url);
 };
 function qaFeedbackText(){
   const mine=feedbacks.filter(f=>myAppsList().some(a=>a.id===f.appId));
@@ -1605,7 +1614,7 @@ function render(){
       else btn=`<button class="full" onclick="openJoin('${a.id}')">${T('joinBtn')}</button>`;
     }
     const reportBtn=a.mine?'':`<button class="ghost" onclick="openReport('${a.id}')">${T('report')}${reportCount(a.id)?' ('+reportCount(a.id)+'/3)':''}</button>`;
-    const shareBtn=`<button class="ghost" onclick="shareApp('${a.id}')">🔥 集氣分享</button>`;
+    const shareBtn=`<button class="ghost" onclick="shareApp('${a.id}')">🔥 集氣分享 +2</button>`;
     const fbBtns=a.mine?'':`<button class="ghost" onclick="openFeedback('${a.id}','feedback')">💬 回饋</button><button class="ghost" onclick="openFeedback('${a.id}','issue')">🐞 回報問題</button>`;
     return `<div class="card"><div class="row"><div class="rank">#${i+1}</div><div class="grow">
     <h3>${esc(a.name)} ${a.mine?`<span class="pill ok">${T('mine')}</span>`:''}${a.boostUntil&&a.boostUntil>Date.now()?'<span class="pill gold">⚡</span>':''}</h3>
@@ -1622,7 +1631,7 @@ function render(){
   const recs=ranked().filter(a=>!a.mine).sort((x,y)=>(Math.max(0,seatsOf(x)-x.have)-Math.max(0,seatsOf(y)-y.have))||((y.trust==null?100:y.trust)-(x.trust==null?100:x.trust))||((y.credit||0)-(x.credit||0))).slice(0,3);
   document.getElementById('recommendBox').innerHTML=recs.length?recs.map(a=>{const lack=Math.max(0,seatsOf(a)-a.have);const t=S.myTests.find(x=>x.appId===a.id&&!x.dropped);
     return `<div class="card"><h3>⭐ ${esc(a.name)}</h3><div><span class="pill ${lack?'warn':'ok'}">${lack?'還缺 '+lack+' 人湊滿':'已湊滿'}</span><span class="pill gold">${T('trust')} ${a.trust==null?100:a.trust}</span><span class="pill">${coreReserveText(a)}</span></div>
-    <div class="btnrow">${t?`<button onclick="openJoin('${a.id}')">${t.status==='approved'?'✅ 幫測中・查看連結':'⏳ 待親審・查看連結'}</button>`:`<button onclick="openJoin('${a.id}')">加入測試</button>`}<button class="ghost" onclick="openFeedback('${a.id}','feedback')">💬 回饋</button><button class="ghost" onclick="shareApp('${a.id}')">🔥 集氣分享</button></div></div>`}).join('')
+    <div class="btnrow">${t?`<button onclick="openJoin('${a.id}')">${t.status==='approved'?'✅ 幫測中・查看連結':'⏳ 待親審・查看連結'}</button>`:`<button onclick="openJoin('${a.id}')">加入測試</button>`}<button class="ghost" onclick="openFeedback('${a.id}','feedback')">💬 回饋</button><button class="ghost" onclick="shareApp('${a.id}')">🔥 集氣分享 +2</button></div></div>`}).join('')
     :'';
   document.getElementById('successWall').innerHTML=realCases.length?realCases.map(c=>`<div class="card"><div class="badge">🏅</div><h3>${esc(c.name)}</h3><div class="sub">${esc(c.caseInfo||T('successDone'))}${c.completedAt?'<br>完成：'+new Date(c.completedAt).toLocaleDateString():''}</div><span class="pill ok">${T('successDone')}</span></div>`).join('')
     :`<div class="card"><h3>🏆 尚無完成案例</h3></div>`;
@@ -1691,7 +1700,7 @@ function render(){
     ${deviceAccounts().length>1?`<span class="pill bad">${T('deviceFlag')}</span>`:''}</div>
     ${seatStrip(a)}
     <p class="sub">${a.mode==='email'?T('emailMode'):'Group: '+esc(a.group||'—')+'<br>Opt-in: '+esc(a.optin||'—')}</p>
-    <div class="btnrow"><button class="ghost" onclick="shareApp('${a.id}')">🔥 集氣分享</button><button class="ghost" onclick="selectMyApp('${a.id}');openQaPack()">🎯 答題包</button><button class="ghost" onclick="removeMyApp('${a.id}')">${T('remove')}</button></div></div>
+    <div class="btnrow"><button class="ghost" onclick="shareApp('${a.id}')">🔥 集氣分享 +2</button><button class="ghost" onclick="selectMyApp('${a.id}');openQaPack()">🎯 答題包</button><button class="ghost" onclick="removeMyApp('${a.id}')">${T('remove')}</button></div></div>
     <div class="card"><h3>${T('consoleTitle')}${help(T('consoleDesc'))}</h3>
     <div class="consoleGrid"><div><b>${plat}</b><span>${T('platformCount')}</span></div><div><b>${cons}</b><span>${T('consoleCount')}</span></div><div><b>${diff>0?'+':''}${diff}</b><span>${T('diffCount')}</span></div></div>
     <label>${T('consoleCount')}</label><input id="consoleHave-${a.id}" type="number" min="0" max="999" value="${cons}">
@@ -2221,7 +2230,12 @@ function saveSettings(){try{localStorage.setItem(SETKEY,JSON.stringify(userSetti
 window.toggleSetting=k=>{userSettings[k]=!userSettings[k];saveSettings();toast(userSettings[k]?'✅ 已開啟':'已關閉')};
 window.setLangSetting=()=>{lang=lang==='en'?'zh':'en';localStorage.setItem(LANGKEY,lang);applyLang()};
 window.clearLocalCache=async()=>{try{if('caches' in window){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}toast('🧹 本機快取已清，重新載入');setTimeout(()=>location.reload(),600)};
-window.copyPlatformLink=async()=>{try{await navigator.clipboard.writeText('https://kaibo-tester.web.app');toast('📋 已複製平台連結')}catch(e){toast('複製失敗，請手動複製 kaibo-tester.web.app')}};
+window.copyPlatformLink=async()=>{
+  const url='https://kaibo-tester.web.app';
+  const text='App 寫完了，卻卡在 Google Play 封測 12 人／14 天？封測互助平台免費媒合互測、72 小時免費曝光：'+url;
+  if(navigator.share){try{await navigator.share({title:'封測互助平台',text,url});toast('📣 已分享平台'+awardShare('platform'));return}catch(e){if(e&&e.name==='AbortError')return}}
+  toast(await copyText(text)?'📋 平台分享文已複製，貼到社群招人'+awardShare('platform'):'複製失敗，請手動複製 kaibo-tester.web.app');
+};
 function renderSettings(){
   try{void userSettings}catch(e){return}
   const box=document.getElementById('settingsBox');if(!box)return;
@@ -2239,7 +2253,7 @@ function renderSettings(){
   +`<div class="setRow"><div class="grow"><b>📬 站內通知</b><span>未讀 ${myNotifications().filter(n=>!n.read).length} 則</span></div><button class="ghost" onclick="openNotify()">查看</button></div>`
   +`<div class="setRow"><div class="grow"><b>🔠 大字模式</b><span>字體放大，較好讀</span></div><button class="ghost" onclick="toggleSetting('bigText')">${userSettings.bigText?'✓ 開':'關'}</button></div>`
   +`<div class="setRow"><div class="grow"><b>🌙 減少動效</b><span>關閉掃描線與動畫，省電不刺眼</span></div><button class="ghost" onclick="toggleSetting('calm')">${userSettings.calm?'✓ 開':'關'}</button></div>`
-  +`<div class="setRow"><div class="grow"><b>🔗 平台連結</b><span>kaibo-tester.web.app</span></div><button class="ghost" onclick="copyPlatformLink()">複製</button></div>`
+  +`<div class="setRow"><div class="grow"><b>📣 分享平台 +2 信用</b><span>分享給開發者朋友，每天 +2 信用（kaibo-tester.web.app）</span></div><button class="ghost" onclick="copyPlatformLink()">分享 +2</button></div>`
   +`<div class="setRow"><div class="grow"><b>🧹 清除本機快取</b><span>只清這台裝置快取，不刪雲端資料／帳號</span></div><button class="ghost" onclick="clearLocalCache()">清除</button></div>`;
 }
 applySettings();
