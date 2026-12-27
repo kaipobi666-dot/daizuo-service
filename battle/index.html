@@ -1,0 +1,67 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>啵啵對擠大賽 Popo Battle</title><style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:linear-gradient(160deg,#ffe9f3,#e6f7ff);color:#442233;overflow:hidden}#app{max-width:480px;margin:auto;height:100dvh;display:flex;flex-direction:column;padding:10px}h1{font-size:24px;margin:2px;text-align:center}.sub{text-align:center;font-size:13px;opacity:.75}.bar{display:flex;justify-content:space-between;background:#fff9;border-radius:16px;padding:8px 12px;margin:8px 0;font-weight:700}.score{font-size:22px}.me{color:#e91e63}.foe{color:#1976d2}#stage{position:relative;flex:1;background:radial-gradient(circle at 50% 38%,#ffd9b8 0 34%,#ffc49b 35% 46%,transparent 47%),linear-gradient(#fff3e0,#ffe0ec);border-radius:24px;overflow:hidden;touch-action:none}.eye{position:absolute;top:27%;width:54px;height:22px;border-bottom:6px solid #442233;border-radius:50%}.eye.l{left:24%}.eye.r{right:24%}.brow{position:absolute;top:21%;width:64px;height:12px;border-top:8px solid #5d4037;border-radius:50%}.brow.l{left:22%}.brow.r{right:22%}.nose{position:absolute;left:50%;top:40%;width:54px;height:90px;transform:translateX(-50%);border-left:5px solid #e8a07a;border-right:5px solid #e8a07a;border-radius:50%}.mouth{position:absolute;left:50%;top:66%;width:90px;height:36px;transform:translateX(-50%);border-bottom:7px solid #c2185b;border-radius:50%}.pimple{position:absolute;border-radius:50%;background:radial-gradient(circle,#fff59d 0 28%,#ef5350 32% 72%,#c62828);transform:translate(-50%,-50%);cursor:pointer;box-shadow:0 2px 6px #0003}.pop{position:absolute;font-weight:900;color:#e91e63;animation:up .8s forwards;pointer-events:none}@keyframes up{to{transform:translateY(-55px) scale(1.4);opacity:0}}#msg{text-align:center;font-weight:800;min-height:24px;margin:6px}.controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}button,input{font-size:16px;border:0;border-radius:14px;padding:12px}button{background:#e91e63;color:#fff;font-weight:800}button.alt{background:#1976d2}button.ghost{background:#fff;color:#442233;border:2px solid #f8bbd0}input{width:120px;text-transform:uppercase;text-align:center;font-weight:800}.hint{font-size:12px;text-align:center;opacity:.7}</style></head><body><div id="app"><h1>🫧 啵啵對擠大賽</h1><div class="sub">線上雙人對擠 · 60秒 · 按住粉刺慢慢擠，放手滑回一點</div><div class="bar"><span class="me">你 <span class="score" id="my">0</span></span><span id="time">60</span><span class="foe"><span class="score" id="foe">0</span> 對手</span></div><div id="stage"><div class="brow l"></div><div class="brow r"></div><div class="eye l"></div><div class="eye r"></div><div class="nose"></div><div class="mouth"></div></div><div id="msg">開房給朋友房碼，或輸入房碼加入</div><div class="controls"><button id="host">開房對擠</button><input id="code" placeholder="房碼" maxlength="6"><button class="alt" id="join">加入</button><button class="ghost" id="solo">單人練習</button></div><div class="hint">房碼 <b id="room">—</b> · 連擊加分 · 金色大痘5分</div></div><script>
+const $=id=>document.getElementById(id),stage=$('stage');
+// Minimal MQTT 3.1.1 over WebSocket client (QoS0) — public relay, no account/server needed.
+const BROKER=new URLSearchParams(location.search).get('broker')||'wss://broker.emqx.io:8084/mqtt';
+function mqttClient(subTopic,onMsg,onReady){
+  const ws=new WebSocket(BROKER,'mqtt'); ws.binaryType='arraybuffer';
+  const enc=new TextEncoder(),dec=new TextDecoder();
+  const str=t=>{const b=enc.encode(t);return [b.length>>8,b.length&255,...b]};
+  const rl=n=>{const o=[];do{let d=n%128;n>>=7;if(n)d|=128;o.push(d)}while(n);return o};
+  const pkt=(h,body)=>new Uint8Array([h,...rl(body.length),...body]);
+  let buf=new Uint8Array(0),ready=false;
+  const api={open:false,
+    publish(topic,obj,retain){ if(ws.readyState!==1)return;
+      ws.send(pkt(retain?0x31:0x30,[...str(topic),...enc.encode(JSON.stringify(obj))])); },
+    close(){try{ws.close()}catch(e){}}};
+  ws.onopen=()=>{ const cid='popo-'+Math.random().toString(36).slice(2,12);
+    ws.send(pkt(0x10,[...str('MQTT'),4,2,0,60,...str(cid)])); };
+  ws.onmessage=ev=>{ const d=new Uint8Array(ev.data);
+    buf=new Uint8Array([...buf,...d]);
+    while(buf.length>=2){ let mult=1,len=0,i=1;
+      while(i<buf.length){const b=buf[i++];len+=(b&127)*mult;mult*=128;if(!(b&128))break}
+      if(buf.length<i+len)break;
+      const head=buf[0],body=buf.slice(i,i+len); buf=buf.slice(i+len);
+      if((head>>4)===2){ // CONNACK -> subscribe
+        ws.send(pkt(0x82,[0,1,...str(subTopic),0]));
+        if(!ready){ready=true;api.open=true;onReady&&onReady();
+          setInterval(()=>{if(ws.readyState===1)ws.send(new Uint8Array([0xC0,0]))},30000);} }
+      else if((head>>4)===3){ // PUBLISH QoS0
+        const tl=(body[0]<<8)|body[1];
+        try{onMsg(JSON.parse(dec.decode(body.slice(2+tl))))}catch(e){} }
+    } };
+  ws.onerror=()=>{ $('msg').textContent='連線錯誤，換個網路或稍後再試'; };
+  return api;
+}
+let conn=null,myTopic='',seedUsed=0,joinTimer=null,isHost=false,playing=false,my=0,foe=0,time=60,combo=0,lastPop=0,seed=1,pimples=[],timer=null;
+function rng(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648}
+function makeField(s){seed=s;pimples=[];stage.querySelectorAll('.pimple,.pop').forEach(e=>e.remove());for(let i=0;i<28;i++){let gold=i%9==0,p={id:i,x:18+rng()*64,y:18+rng()*58,size:gold?44:26+rng()*16,gold,need:gold?900:450+rng()*500,done:false};if(i<12){p.x=42+rng()*16;p.y=38+rng()*30}pimples.push(p);draw(p)}}
+function draw(p){let d=document.createElement('div');d.className='pimple';d.dataset.id=p.id;d.style.cssText=`left:${p.x}%;top:${p.y}%;width:${p.size}px;height:${p.size}px`;if(p.gold)d.style.filter='sepia(1) saturate(3)';let hold=0,last=0,raf;d.onpointerdown=e=>{if(!playing||p.done)return;last=performance.now();const step=t=>{hold+=t-last;last=t;d.style.boxShadow=`0 0 0 ${hold/p.need*8}px #00c853`;if(hold>=p.need)return pop(p,d);raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)};const rel=()=>{cancelAnimationFrame(raf);hold=Math.max(0,hold-180);d.style.boxShadow=''};d.onpointerup=rel;d.onpointercancel=rel;stage.appendChild(d)}
+function pop(p,d){if(p.done)return;p.done=true;let now=Date.now();combo=now-lastPop<1800?combo+1:0;lastPop=now;let pts=(p.gold?5:1)+(combo>=4?2:combo>=2?1:0);my+=pts;$('my').textContent=my;let f=document.createElement('div');f.className='pop';f.textContent='+'+pts+(combo>=2?' 連擊x'+(combo+1):'');f.style.left=p.x+'%';f.style.top=p.y+'%';stage.appendChild(f);setTimeout(()=>f.remove(),850);d.remove();send({t:'score',v:my});if(pimples.every(x=>x.done))end()}
+function send(m){if(conn)conn.publish(myTopic,m)}
+function start(s){makeField(s);my=foe=combo=0;time=60;playing=true;$('my').textContent=0;$('foe').textContent=0;$('time').textContent=60;$('msg').textContent='開始！按住粉刺擠！';clearInterval(timer);timer=setInterval(()=>{time--;$('time').textContent=time;if(time<=0)end()},1000)}
+function end(){if(!playing)return;playing=false;clearInterval(timer);$('msg').textContent=(my>foe?'🏆 你贏了！':my<foe?'😭 對手贏了':'🤝 平手')+' '+my+' : '+foe;send({t:'end',v:my})}
+function onData(m){
+  if(m.t=='join'&&isHost){ if(!playing){seedUsed=Math.floor(Math.random()*1e9);
+      send({t:'start',seed:seedUsed}); start(seedUsed);}
+    else send({t:'start',seed:seedUsed}); }
+  if(m.t=='start'&&!isHost){clearInterval(joinTimer); if(!playing)start(m.seed);}
+  if(m.t=='score'){foe=m.v;$('foe').textContent=foe}
+  if(m.t=='end'){foe=m.v;$('foe').textContent=foe;if(playing)end()}
+}
+function connectRoom(code,host){
+  isHost=host; myTopic='popobattle/'+code+(host?'/host':'/guest');
+  const sub='popobattle/'+code+(host?'/guest':'/host');
+  conn=mqttClient(sub,onData,()=>{
+    if(host){$('msg').textContent='房間好了！房碼 '+code+'，等朋友加入';}
+    else{ $('msg').textContent='加入中…等房主開始';
+      const join=()=>send({t:'join'}); join(); joinTimer=setInterval(join,2000); }
+  });
+}
+$('host').onclick=()=>{let code=Math.random().toString(36).slice(2,8).toUpperCase();
+  $('room').textContent=code;$('msg').textContent='開房中…';connectRoom(code,true);};
+$('join').onclick=()=>{let code=$('code').value.trim().toUpperCase();
+  if(code.length<4)return $('msg').textContent='先輸入房碼';
+  $('room').textContent=code;$('msg').textContent='加入中…';connectRoom(code,false);};
+$('solo').onclick=()=>start(Math.floor(Math.random()*1e9));
+window.__battle={start,popFirst:()=>{let p=pimples.find(x=>!x.done);if(p)pop(p,stage.querySelector('[data-id="'+p.id+'"]'));return my},state:()=>({my,foe,playing,time,left:pimples.filter(x=>!x.done).length,connOpen:!!(conn&&conn.open),isHost})};makeField(42);
+</script></body></html>
