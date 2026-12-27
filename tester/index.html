@@ -865,6 +865,7 @@ function logError(category,action,err){
     const code=(err&&err.code)||'';
     const key=category+'|'+action+'|'+code;
     if(['auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(code))return null; // 用戶自己關閉登入視窗不是系統錯誤
+    if(code==='permission-denied'&&/-admin( snapshot)?$/.test(String(action||'')))return null; // 管理員附加全量查詢被拒只少管理檢視，不是系統錯誤，絕不記日誌洗版（v35 源頭擋，防舊呼叫路徑）
     if(Date.now()-(_errLast[key]||0)<600000)return null; // 同錯 10 分鐘內只記一筆，防重試洗版（2026-12-27 日誌爆量根因之一）
     _errLast[key]=Date.now();
     const rec={id:'err-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
@@ -894,6 +895,19 @@ async function flushErrorLogs(){
 }
 let _errFilter='all';
 window.setErrFilter=c=>{_errFilter=c;renderErrorLogs()};
+window.markAllErrFixed=async()=>{
+  if(!isAdmin()){toast('✗ 只有管理員可以標記');return}
+  const open=errorLogs.filter(r=>!r.fixed);
+  if(!open.length){toast('✅ 沒有未修日誌');return}
+  const now=Date.now();let ok=0,fail=0;
+  for(const r of open){r.fixed=true;r.fixedAt=now}
+  saveErrorLogs();renderErrorLogs();
+  if(cloudReady&&cloudUser){
+    for(const r of open){try{await cloudWrite('errorLogs',r.id,{fixed:true,fixedAt:now});ok++}catch(e){fail++}}
+    toast(fail?('⚠️ 本機已標記 '+open.length+' 筆，雲端同步 '+ok+' 筆、失敗 '+fail+' 筆（請用 Google 登入管理員帳號再試）'):('✅ 已全部標記已修 '+ok+' 筆（已同步雲端）'));
+  }else toast('✅ 已全部標記已修 '+open.length+' 筆（本機）');
+  renderErrorLogs();
+};
 window.markErrFixed=async id=>{
   if(!isAdmin()){toast('✗ 只有管理員可以標記');return}
   const r=errorLogs.find(x=>x.id===id);if(r){r.fixed=true;r.fixedAt=Date.now();saveErrorLogs()}
@@ -907,7 +921,7 @@ function renderErrorLogs(){
   const open=errorLogs.filter(r=>!r.fixed);
   const list=errorLogs.filter(r=>_errFilter==='all'||r.category===_errFilter).slice(0,50);
   box.innerHTML=`<div>${cats.map(c=>`<button class="ghost" style="padding:6px 11px;font-size:13px;margin:0 4px 6px 0;${_errFilter===c?'background:var(--blue2);color:#fff':''}" onclick="setErrFilter('${c}')">${c==='all'?'全部':errCategoryZh(c)} ${c==='all'?errorLogs.length:errorLogs.filter(r=>r.category===c).length}</button>`).join('')}</div>
-  <p class="sub">未修 ${open.length} 筆／共 ${errorLogs.length} 筆（顯示最近 50）</p>`
+  <p class="sub">未修 ${open.length} 筆／共 ${errorLogs.length} 筆（顯示最近 50）</p>${open.length?`<button class="okbtn" style="padding:10px 16px;font-size:15px;margin:0 0 10px" onclick="markAllErrFixed()">✅ 全部標記已修（${open.length} 筆）</button>`:''}`
   +(list.length?list.map(r=>`<div class="testerRow">
     <h3><span class="pill ${r.fixed?'ok':'bad'}">${r.fixed?'✅ 已修':'🐞 未修'}</span><span class="pill warn">${esc(errCategoryZh(r.category))}</span>${esc(r.action)}${r.code?' <span class="pill grey">'+esc(r.code)+'</span>':''}</h3>
     <div class="sub">${new Date(r.at).toLocaleString()}・帳號 ${esc(r.by||'（未登入）')}<br>原因：${esc(r.zh||r.message||'')}${r.message&&r.message!==r.zh?'<br>'+esc(r.message):''}<br>裝置：${esc((r.device||'').slice(0,90))}</div>
@@ -962,12 +976,17 @@ async function initCloud(){
         }
         cloudSync(); // 背景自動同步：失敗只顯示小字狀態，不跳大提示
         flushErrorLogs();
-        if(isAdmin()&&fb._errSub!==u.email){fb._errSub=u.email;
+        if(isAdmin()&&u.emailVerified&&fb._errSub!==u.email&&u.getIdTokenResult){const _errUser=u;
+          u.getIdTokenResult().then(r=>{
+          const provider=r&&r.claims&&r.claims.firebase&&r.claims.firebase.sign_in_provider;
+          if(provider!=='google.com'||cloudUser!==_errUser||fb._errSub===_errUser.email)return;
+          fb._errSub=_errUser.email;
           fb.fsMod.onSnapshot(fb.fsMod.collection(fb.db,'errorLogs'),snap=>{
             snap.forEach(d=>{const r={id:d.id,...d.data()};const i=errorLogs.findIndex(x=>x.id===r.id);
               if(i>=0)errorLogs[i]={...errorLogs[i],...r};else errorLogs.push(r)});
             errorLogs.sort((a,b)=>(b.at||0)-(a.at||0));saveErrorLogs();renderErrorLogs();
           },e=>console.warn('errorLogs sync',e&&e.code));
+          }).catch(()=>{});
         }
         if(fb.fsMod.query&&fb.fsMod.where&&fb._ntfEmail!==u.email){fb._ntfEmail=u.email;
           const nq=fb.fsMod.query(fb.fsMod.collection(fb.db,'notifications'),fb.fsMod.where('to','==',u.email.toLowerCase()));
@@ -1002,7 +1021,10 @@ async function initCloud(){
         if(outbox.length)scheduleCloudSync();
       };
       const col=n=>fsMod.collection(fb.db,n), wh=(f,v)=>fsMod.where(f,'==',v), qu=(c,...w)=>fsMod.query(c,...w);
-      const admin=u&&ADMIN_EMAILS.includes((u.email||'').toLowerCase())&&u.emailVerified&&(u.providerData||[]).some(x=>x.providerId==='google.com'); // 與 rules isAdmin 同條件，否則附加全量查詢必被拒、每次載入都記 permission-denied
+      // 與 rules isAdmin 同條件：rules 看 token 的 sign_in_provider（這次實際登入方式），
+      // 不是 providerData（綁定清單）。kai 密碼登入但帳號綁過 Google 時，舊判斷誤放行全量查詢→必被拒洗版（v35 根源）。
+      const adminCandidate=u&&ADMIN_EMAILS.includes((u.email||'').toLowerCase())&&u.emailVerified;
+      const scopedGen=(fb._scopedGen=(fb._scopedGen||0)+1);
       // 基礎訂閱所有人一致：大廳已核准＋本人全部狀態＋本人 proofs（提交/親審）
       sub(qu(col('apps'),wh('reviewStatus','approved')),mergeApps('apps-approved'),'apps');
       if(u&&u.email)sub(qu(col('apps'),wh('owner',u.email.toLowerCase())),mergeApps('apps-mine'),'apps-mine');
@@ -1010,10 +1032,15 @@ async function initCloud(){
         sub(qu(col('proofs'),wh('submitter',u.email.toLowerCase())),mergeProofs('proofs-mine'),'proofs-mine');
         sub(qu(col('proofs'),wh('owner',u.email.toLowerCase())),mergeProofs('proofs-inbox'),'proofs-inbox');
       }else{pool=[];}
-      // 管理員附加全量（待審佇列/爭議）：rules isAdmin 不符時只少管理檢視，大廳不受影響
-      if(admin){
-        sub(col('apps'),mergeApps('apps-all'),'apps-admin');
-        sub(col('proofs'),mergeProofs('proofs-all'),'proofs-admin');
+      // 管理員附加全量（待審佇列/爭議）：確認 token 真的是 Google 登入才訂閱；
+      // 不符只少管理檢視，大廳不受影響，也不產生 permission-denied 日誌。
+      if(adminCandidate&&u.getIdTokenResult){
+        u.getIdTokenResult().then(r=>{
+          const provider=r&&r.claims&&r.claims.firebase&&r.claims.firebase.sign_in_provider;
+          if(provider!=='google.com'||fb._scopedGen!==scopedGen||cloudUser!==u)return;
+          sub(col('apps'),mergeApps('apps-all'),'apps-admin');
+          sub(col('proofs'),mergeProofs('proofs-all'),'proofs-admin');
+        }).catch(()=>{});
       }
       if(u&&u.email&&fsMod.query&&fsMod.where){
         sub(qu(col('tests'),wh('tester',u.email.toLowerCase())),snap=>{
