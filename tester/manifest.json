@@ -1,1 +1,60 @@
-{"background_color": "#070a1e", "description": "中文 Google Play 封閉測試互助媒合：先幫測別人才曝光、排名制、14 天追蹤", "display": "standalone", "icons": [{"sizes": "192x192", "src": "icon-192.png", "type": "image/png"}, {"sizes": "512x512", "src": "icon-512.png", "type": "image/png"}], "lang": "zh-TW", "name": "封測互助平台", "orientation": "portrait", "scope": ".", "short_name": "封測互助", "start_url": ".", "theme_color": "#070a1e"}
+{
+ "background_color": "#070a1e",
+ "description": "中文 Google Play 封閉測試互助媒合：先幫測別人才曝光、排名制、14 天追蹤",
+ "display": "standalone",
+ "icons": [
+  {
+   "sizes": "192x192",
+   "src": "icon-192.png",
+   "type": "image/png"
+  },
+  {
+   "sizes": "512x512",
+   "src": "icon-512.png",
+   "type": "image/png"
+  }
+ ],
+ "lang": "zh-TW",
+ "name": "封測互助平台",
+ "orientation": "portrait",
+ "scope": ".",
+ "short_name": "封測互助",
+ "start_url": ".",
+ "theme_color": "#070a1e",
+ "id": ".",
+ "shortcuts": [
+  {
+   "name": "媒合大廳",
+   "short_name": "大廳",
+   "url": "./?tab=hall",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "登記我的 App",
+   "short_name": "登記",
+   "url": "./?tab=myapp",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "我的測試",
+   "short_name": "我的測試",
+   "url": "./?tab=mine",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  }
+ ]
+}

@@ -280,9 +280,19 @@ nav button[data-tab="hall"]:active .hallCircle{transform:scale(.94)}
 nav button[data-tab="hall"].on{box-shadow:none;color:#fcee0a}
 nav button[data-tab="hall"].on .hallCircle{background:linear-gradient(135deg,#fcee0a,#ff7a18);box-shadow:0 8px 28px rgba(252,238,10,.6),0 0 0 2px rgba(255,42,109,.7)}
 main{padding-bottom:96px}
+/* v43 首屏真數字＋分享定位＋離線提示 */
+.liveStats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 10px;text-align:center}
+.liveStats div{background:rgba(252,238,10,.07);border:1px solid rgba(252,238,10,.35);padding:8px 2px}
+.liveStats b{display:block;font-size:20px;color:#fcee0a}
+.liveStats span{font-size:11px;color:var(--mut)}
+.liveStats .wide{grid-column:1/-1;font-size:13px;color:var(--mut);padding:10px 2px}
+.card.sharedTarget{outline:3px solid #fcee0a;box-shadow:0 0 24px rgba(252,238,10,.55)}
+#offlineBar{display:none;background:#7f1d1d;color:#fff;text-align:center;padding:8px;font-size:13px;font-weight:700}
+#offlineBar.on{display:block}
 </style>
 </head>
 <body>
+<div id="offlineBar" role="alert">📴 目前離線：看到的是本機快取，連線後自動同步</div>
 <header>
 <h1>🤝 <span data-i18n="title" data-text="封測互助平台">封測互助平台</span></h1>
 <p data-i18n="subtitle">Google Play 封閉測試專用（Android）・72 小時免費曝光・幫測恢復</p>
@@ -298,9 +308,10 @@ main{padding-bottom:96px}
 <section class="tab on" id="tab-hall">
 <div class="quickSteps" aria-label="三步驟"><div><b>1 登記</b>Group＋opt-in</div><div><b>2 審核</b>72h 免費曝光</div><div><b>3 互測</b>幫測抵扣維持</div></div>
 <div class="btnrow" style="margin-bottom:10px"><button onclick="switchTab('myapp')">🚀 登記我的 App</button><button class="ghost" onclick="document.getElementById('hallList').scrollIntoView({behavior:'smooth'})">🤝 幫測湊人 ↓</button></div>
+<div class="liveStats" id="liveStats" aria-live="polite"><div class="wide">⏳ 載入即時數字…</div></div>
 <div class="hallTools"><input id="hallSearch" type="search" inputmode="search" autocomplete="off" placeholder="🔍 搜尋 App 名稱" aria-label="搜尋 App 名稱" oninput="hallQuery=this.value;render()"><select id="hallSort" aria-label="大廳排序" onchange="hallSortMode=this.value;render()"><option value="rank">排名</option><option value="lack">還缺最少</option><option value="trust">信任最高</option></select></div>
 <details class="rulesBox"><summary><span class="bang">!</span>曝光規則</summary><div class="notice" id="hallNotice" style="margin-top:6px"></div></details>
-<div class="miniRow"><button class="ghost" id="btnDiag" onclick="runDiagnosis()">🩺 進度檢查</button><button class="ghost" onclick="openAdminFeedback()">🛡️ 回饋管理員</button><button class="ghost" onclick="openQaPack()">🎯 答題包</button></div>
+<div class="miniRow"><button class="ghost" id="btnDiag" onclick="runDiagnosis()">🩺 進度檢查</button><button class="ghost" onclick="openAdminFeedback()">🛡️ 回饋管理員</button><button class="ghost" onclick="openQaPack()">🎯 答題包</button><button class="ghost" id="btnInstall" style="display:none" onclick="installApp()">📲 安裝到桌面</button></div>
 <div id="diagBox"></div>
 <div id="rematchBox"></div>
 <div id="hallList"></div>
@@ -321,7 +332,7 @@ main{padding-bottom:96px}
 </section>
 <section class="tab" id="tab-myapp">
 <div id="verifyBox"></div>
-<div id="myAppBox"></div>
+<div id="myAppBox"></div><div id="regShareBox"></div>
 <div class="card" id="adminDisputeCard" style="display:none"><h3><span data-i18n="adminTitle">🛡️ 管理員複審（爭議處理）</span><details class="help"><summary title="說明" aria-label="說明">!</summary><span class="sub" data-i18n="adminDesc">開發者親審有爭議時由管理員複審。</span></details></h3>
 <div id="disputeBox"></div></div>
 <div class="card" id="adminPlatformCard" style="display:none"><h3><span data-i18n="platformReview">🛡️ 平台審核（管理員）</span><details class="help"><summary title="說明" aria-label="說明">!</summary><span class="sub" data-i18n="platformReviewDesc">點開連結確認可達才核准曝光；核准後 72 小時免費曝光，之後幫測通過恢復。</span></details></h3>
@@ -403,7 +414,7 @@ main{padding-bottom:96px}
 <div class="card"><h3>⚙️ 設定</h3><div id="settingsBox"></div></div>
 <div id="linkBox"></div>
 <div class="card"><h3>ℹ️ 關於</h3>
-<div class="setRow"><div class="grow"><b>版本</b><span id="setVersion">v42</span></div></div>
+<div class="setRow"><div class="grow"><b>版本</b><span id="setVersion">v43</span></div></div>
 <div class="setRow"><div class="grow"><b>隱私權政策</b></div><button class="ghost" onclick="window.open('privacy.html','_blank')">開啟</button></div>
 <div class="setRow"><div class="grow"><b>上架教學</b></div><button class="ghost" onclick="window.open('guide.html','_blank')">開啟</button></div>
 <div class="setRow"><div class="grow"><b>回饋平台管理員</b></div><button class="ghost" onclick="openAdminFeedback()">💬 回饋</button></div>
@@ -854,6 +865,20 @@ function awardShare(key){
   if(g>0){save();render();return '・+'+g+' 信用 🎉'}
   return '（今日信用已達上限 20）';
 }
+/* v43 分享深連結 ?app= 定位＋PWA 安裝＋離線提示 */
+const sharedAppId=(()=>{try{const v=new URLSearchParams(location.search).get('app')||'';return /^[A-Za-z0-9._-]{1,80}$/.test(v)?v:''}catch(e){return ''}})();
+let sharedAppHandled=false;
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;const b=document.getElementById('btnInstall');if(b)b.style.display='';if(typeof renderSettings==='function')renderSettings()});
+window.addEventListener('appinstalled',()=>{deferredInstall=null;const b=document.getElementById('btnInstall');if(b)b.style.display='none';toast('✅ 已安裝到桌面')});
+window.installApp=async()=>{
+  if(window.matchMedia&&matchMedia('(display-mode: standalone)').matches){toast('✅ 已是桌面 App 模式');return}
+  if(deferredInstall){deferredInstall.prompt();const r=await deferredInstall.userChoice.catch(()=>null);if(r&&r.outcome==='accepted')deferredInstall=null;return}
+  toast(/iphone|ipad/i.test(navigator.userAgent)?'iPhone：Safari 分享 → 加入主畫面':'瀏覽器選單 → 安裝應用程式／加入主畫面');
+};
+function syncOfflineBar(){const b=document.getElementById('offlineBar');if(b)b.className=navigator.onLine?'':'on'}
+window.addEventListener('offline',syncOfflineBar);
+window.addEventListener('online',()=>{syncOfflineBar();toast('✅ 已連線，自動同步中')});
 window.shareApp=async id=>{
   const a=findApp(id)||(S.myApp&&S.myApp.id===id?S.myApp:null);if(!a){toast('找不到這個 App');return}
   const lack=Math.max(0,seatsOf(a)-(a.have||0));
@@ -1177,7 +1202,8 @@ async function initCloud(){
     };
     window.__subscribeScoped(cloudUser);
   }catch(e){cloudReady=false;console.warn('cloud init',e);logError('sync','cloud init',e)}
-  updateCloudLabel();applyLang();
+  updateCloudLabel();applyLang();syncOfflineBar();
+try{const _tab=new URLSearchParams(location.search).get('tab');if(['hall','mine','myapp','service','settings'].includes(_tab))switchTab(_tab)}catch(e){}
 }
 function updateCloudLabel(){
   document.getElementById('mCloud').textContent=cloudReady?'☁️':'💾';
@@ -1671,7 +1697,7 @@ function render(){
     const reportBtn=a.mine?'':`<button class="ghost" onclick="openReport('${a.id}')">${T('report')}${reportCount(a.id)?' ('+reportCount(a.id)+'/3)':''}</button>`;
     const shareBtn=`<button class="ghost" onclick="shareApp('${a.id}')">🔥 集氣分享 +2</button>`;
     const fbBtns=a.mine?'':`<button class="ghost" onclick="openFeedback('${a.id}','feedback')">💬 回饋</button><button class="ghost" onclick="openFeedback('${a.id}','issue')">🐞 回報問題</button>`;
-    return `<div class="card"><div class="row"><div class="rank">#${i+1}</div><div class="grow">
+    return `<div class="card${a.id===sharedAppId?' sharedTarget':''}" id="app-${esc(a.id)}"><div class="row"><div class="rank">#${i+1}</div><div class="grow">
     <h3>${esc(a.name)} ${a.mine?`<span class="pill ok">${T('mine')}</span>`:''}${a.boostUntil&&a.boostUntil>Date.now()?'<span class="pill gold">⚡</span>':''}</h3>
     <div class="sub">${esc(a.desc||'Android closed test')}</div>
     <div><span class="pill">${coreReserveText(a)}</span><span class="pill ${lack?'warn':'ok'}">${lack?T('lack')+' '+lack:T('full')}</span><span class="pill">${T('credit')} ${a.credit}</span><span class="pill gold">${T('trust')} ${a.trust==null?100:a.trust}</span><span class="pill grey">${a.mode==='email'?'✉️ Email':'🔗 Link'}</span>${exposurePill(a)}</div>
@@ -1681,6 +1707,14 @@ function render(){
   const inProgress=approvedApps.filter(a=>!(a.completed===true||a.reviewStatus==='completed'));
   const rate=approvedApps.length?Math.round(realCases.length/approvedApps.length*100):0;
   renderInviteBoard();
+  {const ls=document.getElementById('liveStats');
+   if(ls){if(!appsSnapshotLoaded)ls.innerHTML='<div class="wide">⏳ 載入即時數字…</div>';
+    else if(appsSnapshotError)ls.innerHTML='<div class="wide">⚠️ 即時數字讀取失敗，不顯示假數字</div>';
+    else{const lackTotal=inProgress.reduce((x,a)=>x+Math.max(0,seatsOf(a)-(a.have||0)),0);
+     ls.innerHTML=`<div><b>${inProgress.length}</b><span>封測進行中 App</span></div><div><b>${lackTotal}</b><span>還缺測試者（人）</span></div><div><b>${realCases.length}</b><span>已完成案例</span></div>`}}
+   if(sharedAppId&&appsSnapshotLoaded&&!sharedAppHandled){const el=document.getElementById('app-'+sharedAppId);
+    if(el){sharedAppHandled=true;setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'center'}),350)}
+    else if(!isGuest()){sharedAppHandled=true;toast('分享的 App 目前不在大廳（可能待審核／沉底／已移除）')}}}
   document.getElementById('platformStats').innerHTML=`<h3>📊 平台歷史</h3>
   <div class="statGrid"><div><b>${approvedApps.length}</b><span>已登記 App</span></div><div><b>${inProgress.length}</b><span>封測進行中</span></div><div><b>${realCases.length}</b><span>已完成案例</span></div><div><b>${approvedApps.length?rate+'%':'—'}</b><span>完成率</span></div></div>
 `;
@@ -2146,6 +2180,7 @@ document.getElementById('btnRegister').onclick=async()=>{
   newApp.updatedAt=Date.now();newApp.reRegisterAt=Date.now();newApp.pendingUpload=true;newApp.cloudSynced=false;
   myAppsList().push(newApp);setActiveApp(newApp.id);
   persistLocal();render();toast(T('reviewPending'));
+  {const rb=document.getElementById('regShareBox');if(rb){rb.innerHTML=`<div class="card"><h3>🎉 登記已送出：${esc(newApp.name)}</h3><p class="sub">等平台審核連結。先分享集氣招人，分享 +2 信用：</p><div class="btnrow"><button onclick="shareApp('${newApp.id}')">🔥 集氣分享 +2</button><button class="ghost" onclick="shareInvite()">📣 邀請開發者 +2</button></div></div>`;rb.scrollIntoView({behavior:'smooth',block:'center'})}}
   let r=await cloudSync({notify:true});
   if(!r.ok&&r.reason==='busy'){await new Promise(res=>setTimeout(res,1200));r=await cloudSync({notify:true})}
   if(S.myApp&&!S.myApp.pendingUpload)toast('☁️ 登記已送出雲端，等待平台審核');
@@ -2309,6 +2344,7 @@ function renderSettings(){
   +`<div class="setRow"><div class="grow"><b>📬 站內通知</b><span>未讀 ${myNotifications().filter(n=>!n.read).length} 則</span></div><button class="ghost" onclick="openNotify()">查看</button></div>`
   +`<div class="setRow"><div class="grow"><b>🔠 大字模式</b></div><button class="ghost" onclick="toggleSetting('bigText')">${userSettings.bigText?'✓ 開':'關'}</button></div>`
   +`<div class="setRow"><div class="grow"><b>🌙 減少動效</b></div><button class="ghost" onclick="toggleSetting('calm')">${userSettings.calm?'✓ 開':'關'}</button></div>`
+  +`<div class="setRow"><div class="grow"><b>📲 安裝到桌面</b><span>${(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)?'已安裝':deferredInstall?'可一鍵安裝':'瀏覽器選單加入主畫面'}</span></div><button class="ghost" onclick="installApp()">安裝</button></div>`
   +`<div class="setRow"><div class="grow"><b>📣 分享平台 +2 信用</b></div><button class="ghost" onclick="copyPlatformLink()">分享 +2</button></div>`
   +`<div class="setRow"><div class="grow"><b>🧹 清除本機快取</b>${help('只清這台裝置快取，不刪雲端資料／帳號。')}</div><button class="ghost" onclick="clearLocalCache()">清除</button></div>`;
 }
