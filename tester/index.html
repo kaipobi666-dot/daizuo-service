@@ -256,6 +256,14 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #fc
 nav button{min-height:52px}.acct button{min-height:40px}
 .linkHint{font-size:12px;min-height:16px;margin-top:3px}.linkHint.ok{color:#6ee7b7}.linkHint.bad{color:#fda4af}
 details.rulesBox{margin:0 0 10px}details.rulesBox>summary{cursor:pointer;font-size:13px;color:#a5f3fc;padding:6px 0}
+/* v42 說明全收進 !：預設只看標題＋!，點開才顯示說明/備註 */
+.bang{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:0 0 24px;border-radius:50%;border:1px solid rgba(103,232,249,.65);color:#67e8f9;font-weight:900;font-size:14px;line-height:1}
+details.help>summary{width:24px;height:24px;font-size:14px}
+details.help[open]{display:block;margin:6px 0 2px}
+details.help .sub,details.blockHelp .sub,details.rulesBox .notice{margin-top:6px;padding:8px 10px;background:rgba(103,232,249,.06);border:1px solid rgba(103,232,249,.22);border-radius:10px}
+details.blockHelp>summary{display:flex;align-items:center;gap:8px;padding:6px 0;color:#a5f3fc;font-size:13px}
+details.rulesBox>summary{display:flex;align-items:center;gap:8px;list-style:none}
+details.rulesBox>summary::-webkit-details-marker{display:none}
 
 .setRow{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}.setRow:first-of-type{border-top:0}
 .setRow .grow b{display:block;font-size:15px}.setRow .grow span{font-size:12px;color:var(--mut);line-height:1.45}
@@ -291,7 +299,7 @@ main{padding-bottom:96px}
 <div class="quickSteps" aria-label="三步驟"><div><b>1 登記</b>Group＋opt-in</div><div><b>2 審核</b>72h 免費曝光</div><div><b>3 互測</b>幫測抵扣維持</div></div>
 <div class="btnrow" style="margin-bottom:10px"><button onclick="switchTab('myapp')">🚀 登記我的 App</button><button class="ghost" onclick="document.getElementById('hallList').scrollIntoView({behavior:'smooth'})">🤝 幫測湊人 ↓</button></div>
 <div class="hallTools"><input id="hallSearch" type="search" inputmode="search" autocomplete="off" placeholder="🔍 搜尋 App 名稱" aria-label="搜尋 App 名稱" oninput="hallQuery=this.value;render()"><select id="hallSort" aria-label="大廳排序" onchange="hallSortMode=this.value;render()"><option value="rank">排名</option><option value="lack">還缺最少</option><option value="trust">信任最高</option></select></div>
-<details class="rulesBox"><summary>! 曝光規則（72h／幫測抵扣／親審）</summary><div class="notice" id="hallNotice" style="margin-top:6px"></div></details>
+<details class="rulesBox"><summary><span class="bang">!</span>曝光規則</summary><div class="notice" id="hallNotice" style="margin-top:6px"></div></details>
 <div class="miniRow"><button class="ghost" id="btnDiag" onclick="runDiagnosis()">🩺 進度檢查</button><button class="ghost" onclick="openAdminFeedback()">🛡️ 回饋管理員</button><button class="ghost" onclick="openQaPack()">🎯 答題包</button></div>
 <div id="diagBox"></div>
 <div id="rematchBox"></div>
@@ -304,8 +312,7 @@ main{padding-bottom:96px}
 <div class="wall" id="successWall"></div>
 </section>
 <section class="tab" id="tab-mine">
-<div class="card"><h3 data-i18n="remindTitle">🔔 掉隊提醒</h3>
-<p class="sub" id="remindDesc"></p>
+<div class="card"><h3><span data-i18n="remindTitle">🔔 掉隊提醒</span><details class="help"><summary title="說明" aria-label="說明">!</summary><span class="sub" id="remindDesc"></span></details></h3>
 <button class="ghost full" id="btnNotify"></button></div>
 <div id="checkinBox"></div>
 <div id="volunteerBox"></div>
@@ -315,21 +322,18 @@ main{padding-bottom:96px}
 <section class="tab" id="tab-myapp">
 <div id="verifyBox"></div>
 <div id="myAppBox"></div>
-<div class="card" id="adminDisputeCard" style="display:none"><h3 data-i18n="adminTitle">🛡️ 管理員複審（爭議處理）</h3>
-<p class="sub" data-i18n="adminDesc">開發者親審有爭議時由管理員複審。</p>
+<div class="card" id="adminDisputeCard" style="display:none"><h3><span data-i18n="adminTitle">🛡️ 管理員複審（爭議處理）</span><details class="help"><summary title="說明" aria-label="說明">!</summary><span class="sub" data-i18n="adminDesc">開發者親審有爭議時由管理員複審。</span></details></h3>
 <div id="disputeBox"></div></div>
-<div class="card" id="adminPlatformCard" style="display:none"><h3 data-i18n="platformReview">🛡️ 平台審核（管理員）</h3>
-<p class="sub" data-i18n="platformReviewDesc">點開連結確認可達才核准曝光；核准後 72 小時免費曝光，之後幫測通過恢復。</p>
+<div class="card" id="adminPlatformCard" style="display:none"><h3><span data-i18n="platformReview">🛡️ 平台審核（管理員）</span><details class="help"><summary title="說明" aria-label="說明">!</summary><span class="sub" data-i18n="platformReviewDesc">點開連結確認可達才核准曝光；核准後 72 小時免費曝光，之後幫測通過恢復。</span></details></h3>
 <div id="platformReviewBox"></div></div>
 <div class="card" id="adminFeedbackCard" style="display:none"><h3>🛡️ 管理員回饋收件匣</h3><div id="adminFeedbackBox"></div></div>
 <div class="card" id="adminErrorCard" style="display:none"><h3>🐞 錯誤日誌（管理員）</h3>
 
 <div id="errorLogBox"></div></div>
 <div class="card">
-<h3 data-i18n="regTitle">🚀 登記我的 Android App</h3>
-<p class="sub" data-i18n="regDesc">只收 Google Play 封閉測試（Android）。平台審核通過後先 72 小時免費曝光；之後每個 App 需 1 次幫測通過抵扣，沒抵扣沉底不下架，幫測通過恢復。全程 App 內媒合，不私訊。</p>
+<h3><span data-i18n="regTitle">🚀 登記我的 Android App</span><details class="help"><summary title="說明" aria-label="說明">!</summary><span class="sub" data-i18n="regDesc">只收 Google Play 封閉測試（Android）。平台審核通過後先 72 小時免費曝光；之後每個 App 需 1 次幫測通過抵扣，沒抵扣沉底不下架，幫測通過恢復。全程 App 內媒合，不私訊。</span><span class="sub">🛡️ 必須填 Play 封測 opt-in 連結＋Google Group 連結，格式驗證通過、平台審核連結可達後上大廳。只從 Google Play 商店安裝，不要安裝 APK 檔案或不明來源程式。</span></details></h3>
 <label data-i18n="fName">App 名稱</label><input id="fName" placeholder="例：我的記帳 App">
-<div class="notice">🛡️ 安全登記：必須填 Play 封測 opt-in 連結＋Google Group 連結，格式驗證通過、平台審核連結可達後上大廳，72 小時免費曝光，之後幫測通過恢復。只從 Google Play 商店安裝，<b>不要安裝 APK 檔案</b>或不明來源程式。</div>
+<div class="notice">⚠️ 只從 Play 商店安裝，<b>勿裝 APK</b></div>
 <div id="linkFields">
 <label for="fGroup">Google Group 連結 *</label><input id="fGroup" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://groups.google.com/g/your-testers" oninput="linkHint('fGroup','hintGroup',validGroup)"><div class="linkHint" id="hintGroup"></div>
 <label for="fOptin">Play 封測 opt-in 連結 *</label><input id="fOptin" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://play.google.com/apps/testing/com.example.app" oninput="linkHint('fOptin','hintOptin',validOptin)"><div class="linkHint" id="hintOptin"></div>
@@ -342,8 +346,7 @@ main{padding-bottom:96px}
 </section>
 <section class="tab" id="tab-service">
 <div id="serviceBox"></div>
-<div class="card"><h3 data-i18n="boostTitle">⚡ 付費加速（人工收款）</h3>
-<p class="sub" data-i18n="boostDesc">填表送出後，我們以信箱確認方案與匯款方式，確認收款才開通。不接線上金流、不會假裝已付款。</p>
+<div class="card"><h3><span data-i18n="boostTitle">⚡ 付費加速（人工收款）</span><details class="help"><summary title="說明" aria-label="說明">!</summary><span class="sub" data-i18n="boostDesc">填表送出後，我們以信箱確認方案與匯款方式，確認收款才開通。不接線上金流、不會假裝已付款。</span></details></h3>
 <label data-i18n="boostPlan">方案</label>
 <select id="bPlan">
 <option value="priority" data-i18n="planPriority">優先曝光 NT$990／14 天（排名置頂優先配對）</option>
@@ -359,14 +362,11 @@ main{padding-bottom:96px}
 <p></p><button class="full ghost" id="btnBoostCopy" data-i18n="btnBoostCopy">複製申請內容</button>
 <p class="sub" id="boostMsg"></p></div>
 <div class="card qaEntry" id="qaPackCard"><h3>🎯 Production access 答題包</h3>
-<details class="help"><summary>!</summary><span class="sub">用真實紀錄逐題填，不造假。</span></details>
-<ul><li>招募方式：封測互助平台媒合＋自己的招募管道</li><li>參與程度：opt-in 人數、連續 14 天、簽到與雙截圖</li><li>收到回饋：bug／好用／想改，附真實例子</li><li>依回饋修改：列版本與實際改動</li><li>為何可上架：穩定度、核心功能與政策申報已確認</li></ul>
+<details class="blockHelp"><summary><span class="bang">!</span>答題重點</summary><div class="sub">用真實紀錄逐題填，不造假。<br>招募方式：封測互助平台媒合＋自己的招募管道<br>參與程度：opt-in 人數、連續 14 天、簽到與雙截圖<br>收到回饋：bug／好用／想改，附真實例子<br>依回饋修改：列版本與實際改動<br>為何可上架：穩定度、核心功能與政策申報已確認</div></details>
 <label>可複製答題範本</label>
 <textarea id="qaOut" rows="11" placeholder="按下方按鈕產生範本…"></textarea>
 <p></p><div class="btnrow"><button onclick="genQaPack()">產生答題範本</button><button class="ghost" onclick="copyQaPack()">📋 複製答題包</button></div>
 <p class="sub" id="qaMsg"></p></div>
-<div class="card"><h3>🧰 免費上架工具</h3>
-</div>
 <div class="card"><h3>🔒 隱私權政策生成器</h3>
 <details class="help"><summary>!</summary><span class="sub">範本非法律意見，依實際蒐集修改，託管成公開網址貼 Play Console。</span></details>
 <label>App 名稱 *</label><input id="ppApp" placeholder="例：啵啵舒壓館-擠粉刺痘痘">
@@ -385,28 +385,28 @@ main{padding-bottom:96px}
 <p></p><button class="full ghost" onclick="copyPrivacy()">📋 複製政策文字</button>
 <p class="sub" id="ppMsg"></p></div>
 <div class="card"><h3>📚 上架教學（免費）</h3>
-<details><summary><b>1. 封測門檻：12 人 × 連續 14 天</b></summary>
+<details class="blockHelp"><summary><span class="bang">!</span><b>1. 封測門檻：12 人 × 連續 14 天</b></summary>
 <p class="sub">新個人開發者帳號要申請正式版（production access），Google 要求封閉測試至少 <b>12 位測試者 opt-in 並連續 14 天</b>。湊人期不算天數，湊滿那天才開始算；中途掉到 12 人以下要補人。建議湊 14 人（核心 12＋預備 2）防掉隊。總時程約 3–5 週，先講清楚不騙人。本平台循環：登記→平台審核→<b>72 小時免費曝光</b>→之後每個 App 需 1 次幫測通過抵扣（多 App 幫測一次抵一個），沒抵扣沉底不下架、幫測通過恢復→14 天雙截圖完成。</p></details>
-<details><summary><b>2. 每日簽到與掉隊規則</b></summary>
+<details class="blockHelp"><summary><span class="bang">!</span><b>2. 每日簽到與掉隊規則</b></summary>
 <p class="sub">幫測者每天打開 App 簽到 +2 信用，連續天數公開顯示。2 天未簽到警告、3 天未簽到標記掉隊並自動補媒合，信任分 -20。開發者看得到誰可靠，信用越高大廳排名越前。</p></details>
-<details><summary><b>3. 回饋怎麼寫才有用</b></summary>
+<details class="blockHelp"><summary><span class="bang">!</span><b>3. 回饋怎麼寫才有用</b></summary>
 <p class="sub">第 0 天安裝截圖＋一句真實心得；第 14 天截圖＋文字回饋（bug／好用／想改）。Google 申請問卷會問測試者回饋了什麼、你改了什麼——真實回饋紀錄就是答案素材，不要造假。</p></details>
-<details><summary><b>4. 隱私權政策</b></summary>
+<details class="blockHelp"><summary><span class="bang">!</span><b>4. 隱私權政策</b></summary>
 <p class="sub">Play Console 要求公開可達的隱私權政策網址，內容要寫：蒐集什麼資料、用途、第三方 SDK（廣告／分析）、刪除方式、聯絡信箱。用上方生成器產生文字，自己託管成網址再貼上。政策內容必須與 App 實際行為一致。</p></details>
-<details><summary><b>5. Data safety（資料安全）申報</b></summary>
+<details class="blockHelp"><summary><span class="bang">!</span><b>5. Data safety（資料安全）申報</b></summary>
 <p class="sub">在 Play Console「應用程式內容→資料安全」逐項申報：蒐集／分享哪些資料（信箱、裝置 ID、廣告 ID…）、是否加密傳輸、使用者能否要求刪除。申報要跟隱私權政策、實際 SDK 一致，不一致會被退件。功能改了要同步改申報。</p></details>
-<details><summary><b>6. Production access 申請問卷</b></summary>
+<details class="blockHelp"><summary><span class="bang">!</span><b>6. Production access 申請問卷</b></summary>
 <p class="sub">14 天滿後在 Play Console 申請正式版，問卷重點：如何招募測試者、測試者參與程度、收到什麼回饋、依回饋改了什麼、為什麼 App 已可正式上架。用平台的親審紀錄、簽到、回饋當證據據實填；不要買假測試者、不要評分交換，Google 查到會封號。</p></details>
-<p class="sub">陪跑 NT$1,500 起，不保證湊滿／過審。</p></div>
+<details class="blockHelp"><summary><span class="bang">!</span>陪跑備註</summary><div class="sub">陪跑 NT$1,500 起，不保證湊滿／過審。</div></details></div>
 </section>
 <section class="tab" id="tab-settings">
 <div class="card"><h3>⚙️ 設定</h3><div id="settingsBox"></div></div>
 <div id="linkBox"></div>
 <div class="card"><h3>ℹ️ 關於</h3>
-<div class="setRow"><div class="grow"><b>版本</b><span id="setVersion">v39</span></div></div>
-<div class="setRow"><div class="grow"><b>隱私權政策</b><span>平台如何處理資料</span></div><button class="ghost" onclick="window.open('privacy.html','_blank')">開啟</button></div>
-<div class="setRow"><div class="grow"><b>上架教學</b><span>12 人 14 天完整說明</span></div><button class="ghost" onclick="window.open('guide.html','_blank')">開啟</button></div>
-<div class="setRow"><div class="grow"><b>回饋平台管理員</b><span>平台問題／建議（不是 App 開發者）</span></div><button class="ghost" onclick="openAdminFeedback()">💬 回饋</button></div>
+<div class="setRow"><div class="grow"><b>版本</b><span id="setVersion">v42</span></div></div>
+<div class="setRow"><div class="grow"><b>隱私權政策</b></div><button class="ghost" onclick="window.open('privacy.html','_blank')">開啟</button></div>
+<div class="setRow"><div class="grow"><b>上架教學</b></div><button class="ghost" onclick="window.open('guide.html','_blank')">開啟</button></div>
+<div class="setRow"><div class="grow"><b>回饋平台管理員</b></div><button class="ghost" onclick="openAdminFeedback()">💬 回饋</button></div>
 </div>
 </section>
 </main>
@@ -423,8 +423,7 @@ main{padding-bottom:96px}
 <p class="tag" data-i18n="loginTag">Google Play 封閉測試專用（Android）<br>72 小時免費曝光，之後幫測通過恢復曝光・開發者親審・14 天追蹤</p>
 <div class="loginCard">
 <button class="googleBtn" id="btnGoogle"><span class="g">G</span><span data-i18n="googleLogin">使用 Google 帳號登入</span></button>
-<p class="sub" id="googleNote" style="margin:8px 0 0"></p>
-<p class="notice" id="loginLinkNote" style="margin:10px 0 0"></p>
+<details class="blockHelp"><summary><span class="bang">!</span>登入說明</summary><div class="sub" id="googleNote"></div><div class="sub" id="loginLinkNote"></div><div class="sub" id="loginNote"></div></details>
 <div class="or" data-i18n="orEmail">或用信箱密碼</div>
 <h2 id="loginTitle">登入</h2>
 <div class="seg"><button id="segLogin" class="on" data-i18n="login">登入</button><button id="segRegister" data-i18n="register">註冊</button></div>
@@ -432,7 +431,6 @@ main{padding-bottom:96px}
 <label data-i18n="password">密碼</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="至少 6 個字元">
 <div class="loginErr" id="loginErr"></div>
 <button class="full" id="btnLoginSubmit">登入</button>
-<p class="sub" id="loginNote" style="margin:10px 0 0"></p>
 </div>
 <button class="guestBtn" id="btnGuest" data-i18n="guest">👀 先訪客瀏覽媒合大廳</button>
 </div></div>
@@ -452,7 +450,7 @@ main{padding-bottom:96px}
 <h3>🚨 檢舉 App</h3><p class="sub" id="reportAppName"></p>
 <label>檢舉原因</label>
 <select id="reportReason"><option value="fake-link">假連結／連結不對</option><option value="wont-open">打不開／無法安裝</option><option value="suspicious">可疑／疑似有毒或詐騙</option></select>
-<p class="sub">檢舉達 3 人將自動下架待平台複審。只從 Google Play 商店安裝，不要裝 APK 檔案。</p>
+<details class="blockHelp"><summary><span class="bang">!</span>檢舉說明</summary><div class="sub">檢舉達 3 人將自動下架待平台複審。只從 Google Play 商店安裝，不要裝 APK 檔案。</div></details>
 <button class="full danger" id="btnConfirmReport">送出檢舉</button>
 <p></p><button class="full ghost" id="btnCancelReport">取消</button>
 </div></div>
@@ -521,10 +519,10 @@ trust:'信任分',reserve:'預備',core:'核心',seats:'名額',day0Check:'第0�
 report:'🚨 檢舉',platformReview:'🛡️ 平台審核（管理員）',platformReviewDesc:'點開 opt-in 與 Group 連結確認可達、是真封測，才核准曝光（72 小時免費，之後幫測通過恢復）。假網站／有毒 app／打不開就退回。',
 reviewPending:'⏳ 待平台審核（通過後 72h 免費曝光）',reviewApproved:'✓ 平台審核通過',reviewRejected:'✗ 平台審核退回，請修正連結後重新登記',delisted:'🚫 檢舉達門檻，已下架待複審',approveListing:'核准登記',rejectListing:'退回',restoreListing:'複審通過，恢復上架',noPlatformReview:'目前沒有待審核／下架 App。',
 badOptin:'opt-in 連結格式不對：須為 https://play.google.com/apps/testing/套件名',badGroup:'Group 連結格式不對：須為 https://groups.google.com/g/群組名',onlyPlay:'只從 Google Play 商店安裝，不要安裝 APK 檔案或不明來源程式。',
-serviceHtml:`<div class="card"><h3>封測陪跑</h3><div class="price">NT$1,500<span class="sub">／一個 App</span></div><ul><li>封閉測試湊測試者協助</li><li>互測媒合</li><li>14 天代管提醒</li><li>截圖證明追蹤與進度回報</li></ul></div>
-<div class="card"><h3>審核被拒救援（iOS 諮詢）</h3><div class="price">NT$2,000<span class="sub">／一次被拒</span></div><ul><li>看拒絕信找真因（iOS / Android 皆可）</li><li>商店截圖 / 文案修改方向</li><li>申訴回覆代寫（中英對照）</li><li>重送前檢查清單</li></ul></div>
-<div class="card"><h3>全套上架陪跑</h3><div class="price">NT$4,900<span class="sub">／一個 App</span></div><ul><li>封測陪跑全部內容</li><li>商店頁優化</li><li>審核跟進到正式上架</li><li>全程中文溝通</li></ul></div>
-<p class="sub">不保證湊滿人數、不保證過審；不買假測試者、不刷評價。</p>
+serviceHtml:`<div class="card"><h3>封測陪跑</h3><div class="price">NT$1,500<span class="sub">／一個 App</span></div><details class="blockHelp"><summary><span class="bang">!</span>服務內容</summary><div class="sub">封閉測試湊測試者協助<br>互測媒合<br>14 天代管提醒<br>截圖證明追蹤與進度回報</div></details></div>
+<div class="card"><h3>審核被拒救援（iOS 諮詢）</h3><div class="price">NT$2,000<span class="sub">／一次被拒</span></div><details class="blockHelp"><summary><span class="bang">!</span>服務內容</summary><div class="sub">看拒絕信找真因（iOS / Android 皆可）<br>商店截圖 / 文案修改方向<br>申訴回覆代寫（中英對照）<br>重送前檢查清單</div></details></div>
+<div class="card"><h3>全套上架陪跑</h3><div class="price">NT$4,900<span class="sub">／一個 App</span></div><details class="blockHelp"><summary><span class="bang">!</span>服務內容</summary><div class="sub">封測陪跑全部內容<br>商店頁優化<br>審核跟進到正式上架<br>全程中文溝通</div></details></div>
+<details class="blockHelp"><summary><span class="bang">!</span>備註</summary><div class="sub">不保證湊滿人數、不保證過審；不買假測試者、不刷評價。</div></details>
 <a href="https://kaipobi666-dot.github.io/daizuo-service/#app-launch" target="_blank" rel="noopener"><button class="full">前往陪跑服務頁諮詢</button></a>`},
 en:{title:'Closed Test Exchange',subtitle:'Google Play closed testing only (Android) · Test others first to get listed',credit:'Credit',helping:'Testing',myrank:'My rank',local:'Local mode',cloud:'Cloud sync',cloudOff:'Cloud off',
 wall:'🏆 Success Wall (12 testers + 14 days done)',remindTitle:'🔔 Dropout reminders',adminTitle:'🛡️ Admin review (disputes)',adminDesc:'Disputed developer reviews go to admin.',emptyHall:'No real listings yet',emptyHallDesc:'Approved apps get 72h free exposure; after that each app needs one approved help credit.',emptyHallBtn:'Register my app',
@@ -564,10 +562,10 @@ trust:'Trust',reserve:'reserve',core:'core',seats:'seats',day0Check:'Day 0 scree
 report:'🚨 Report',platformReview:'🛡️ Platform review (admin)',platformReviewDesc:'Open opt-in and Group links to confirm reachable and genuine before approving. Reject fake sites, toxic apps, or broken links.',
 reviewPending:'⏳ Platform review pending (72h free after approval)',reviewApproved:'✓ Platform approved',reviewRejected:'✗ Platform rejected — fix links and re-register',delisted:'🚫 Reported by 3+ users, delisted pending re-review',approveListing:'Approve registration',rejectListing:'Reject',restoreListing:'Restore listing',noPlatformReview:'No pending or delisted apps.',
 badOptin:'Bad opt-in link: must be https://play.google.com/apps/testing/<package>',badGroup:'Bad Group link: must be https://groups.google.com/g/<group>',onlyPlay:'Install only from Google Play. Never install APK files or unknown sources.',
-serviceHtml:`<div class="card"><h3>Closed-test coaching</h3><div class="price">NT$1,500<span class="sub"> / app</span></div><ul><li>Tester recruiting help</li><li>Mutual-test matching</li><li>14-day managed reminders</li><li>Screenshot proof tracking</li></ul></div>
-<div class="card"><h3>Rejection rescue (iOS consulting)</h3><div class="price">NT$2,000<span class="sub"> / rejection</span></div><ul><li>Read the rejection letter, find the real cause</li><li>Screenshot / copy fix direction</li><li>Appeal drafting (EN/ZH)</li><li>Resubmission checklist</li></ul></div>
-<div class="card"><h3>Full launch coaching</h3><div class="price">NT$4,900<span class="sub"> / app</span></div><ul><li>Everything in coaching</li><li>Store listing optimization</li><li>Review follow-through to launch</li><li>Chinese/English support</li></ul></div>
-<p class="sub">No guarantee of filling or approval; no fake testers, no review farming.</p>
+serviceHtml:`<div class="card"><h3>Closed-test coaching</h3><div class="price">NT$1,500<span class="sub"> / app</span></div><details class="blockHelp"><summary><span class="bang">!</span>What's included</summary><div class="sub">Tester recruiting help<br>Mutual-test matching<br>14-day managed reminders<br>Screenshot proof tracking</div></details></div>
+<div class="card"><h3>Rejection rescue (iOS consulting)</h3><div class="price">NT$2,000<span class="sub"> / rejection</span></div><details class="blockHelp"><summary><span class="bang">!</span>What's included</summary><div class="sub">Read the rejection letter, find the real cause<br>Screenshot / copy fix direction<br>Appeal drafting (EN/ZH)<br>Resubmission checklist</div></details></div>
+<div class="card"><h3>Full launch coaching</h3><div class="price">NT$4,900<span class="sub"> / app</span></div><details class="blockHelp"><summary><span class="bang">!</span>What's included</summary><div class="sub">Everything in coaching<br>Store listing optimization<br>Review follow-through to launch<br>Chinese/English support</div></details></div>
+<details class="blockHelp"><summary><span class="bang">!</span>Note</summary><div class="sub">No guarantee of filling or approval; no fake testers, no review farming.</div></details>
 <a href="https://kaipobi666-dot.github.io/daizuo-service/#app-launch" target="_blank" rel="noopener"><button class="full">Coaching service page</button></a>`}};
 let lang=new URLSearchParams(location.search).get('lang')||localStorage.getItem(LANGKEY)||'zh';
 if(lang!=='en')lang='zh';
@@ -708,14 +706,15 @@ function updateBell(){const el=document.getElementById('bellCount');if(!el)retur
 window.openNotify=()=>{
   if(!requireLogin(T('loginBtn')))return;
   const list=myNotifications();
-  document.getElementById('notifyList').innerHTML=list.length?list.map(n=>`<div class="testerRow"><h3>${n.read?'':'🔴 '}${esc(n.title)}</h3><div class="sub">${esc(n.body)}<br>${new Date(n.createdAt).toLocaleString()} · ✉️ 信箱通知${n.emailStatus==='sent'?'已寄出':'佇列中（每小時巡寄）'}</div></div>`).join(''):'<p class="sub">目前沒有通知。有人上傳待親審、親審結果、將逾時、第 12 天提醒、平台審核結果都會出現在這裡。</p>';
+  document.getElementById('notifyList').innerHTML=list.length?list.map(n=>`<div class="testerRow"><h3>${n.read?'':'🔴 '}${esc(n.title)}</h3><div class="sub">${esc(n.body)}<br>${new Date(n.createdAt).toLocaleString()} · ✉️ 信箱通知${n.emailStatus==='sent'?'已寄出':'佇列中（每小時巡寄）'}</div></div>`).join(''):'<p class="sub">目前沒有通知。</p>';
   document.getElementById('notifyModal').className='modal on';
   for(const n of list){if(!n.read){n.read=true;if(cloudReady&&cloudUser)cloudWrite('notifications',n.id,{read:true}).catch(()=>{})}}
   saveNotifications();updateBell();
 };
 window.closeNotify=()=>document.getElementById('notifyModal').className='modal';
 /* ---------- feedbacks：測試者回饋/問題回報 -> 開發者收件匣 -> 回覆/已處理（雲端 feedbacks 集合） ---------- */
-function help(t){return `<details class="help"><summary title="說明">!</summary><span class="sub">${t}</span></details>`}
+function help(t){return `<details class="help"><summary title="說明" aria-label="說明">!</summary><span class="sub">${t}</span></details>`}
+function helpBlock(label,t){return `<details class="blockHelp"><summary><span class="bang">!</span>${label}</summary><div class="sub">${t}</div></details>`}
 let feedbacks=[];let feedbacksError='';
 const FB_CATS={feedback:['好用','想改','功能建議','其他'],issue:['閃退','開不了','登入失敗','卡住／很慢','資料錯誤','其他'],admin:['平台問題','功能建議','帳號／審核疑問','其他']};
 const ADMIN_FB_APP={id:'platform',name:'封測互助平台',owner:ADMIN_EMAILS[0]};
@@ -878,9 +877,8 @@ function renderInviteBoard(){
   const rows=Object.entries(counts).map(([uid,bys])=>({uid,n:bys.length})).sort((a,b)=>b.n-a.n).slice(0,5);
   const mine=(cloudUser&&counts[cloudUser.uid])?counts[cloudUser.uid].length:0;
   const guest=isGuest();
-  box.innerHTML='<h3>🏆 邀請排行榜</h3>'
-   +'<p class="sub">分享你的專屬邀請連結，新朋友登入加入，你每邀請 1 位 +5 信用（每日上限 20）。信用越高大廳排名越前。</p>'
-   +(rows.length?rows.map((r,i)=>'<div class="setRow"><div class="grow"><b>'+['🥇','🥈','🥉','4.','5.'][i]+' '+esc(inviteName(r.uid))+'</b></div><span class="pill gold">邀請 '+r.n+' 位</span></div>').join(''):'<p class="sub">還沒有人上榜，第一名等你來拿。</p>')
+  box.innerHTML='<h3>🏆 邀請排行榜'+help('分享你的專屬邀請連結，新朋友登入加入，你每邀請 1 位 +5 信用（每日上限 20）。信用越高大廳排名越前。')+'</h3>'
+   +(rows.length?rows.map((r,i)=>'<div class="setRow"><div class="grow"><b>'+['🥇','🥈','🥉','4.','5.'][i]+' '+esc(inviteName(r.uid))+'</b></div><span class="pill gold">邀請 '+r.n+' 位</span></div>').join(''):'<p class="sub">尚無上榜。</p>')
    +(guest?'<button class="full" onclick="requireLogin(\'請先登入取得邀請連結\')">登入取得我的邀請連結</button>'
      :'<p class="sub">你已邀請 <b>'+mine+'</b> 位</p><button class="full" onclick="shareInvite()">📣 分享我的邀請連結 +2</button>');
 }
@@ -1447,8 +1445,8 @@ function renderVerifyBox(){
   _verifySig=sig;
   if(!need){box.innerHTML='';return}
   const en=lang==='en';
-  box.innerHTML=`<div class="card"><h3>📧 ${en?'Verify your email':'信箱尚未驗證'}</h3>
-  <p class="sub">${en?'We sent a verification link to ':'驗證信已寄到 '}<b>${esc(session)}</b>${en?'. Click the link, then press "I verified". Unverified accounts cannot register an app (anti fake accounts). Google sign-in needs no verification.':'，請點信中連結完成驗證，再按「我已驗證」。未驗證不能登記 App（防假帳號）；Google 登入免驗證。'}</p>
+  box.innerHTML=`<div class="card"><h3>📧 ${en?'Verify your email':'信箱尚未驗證'}${help(en?'Unverified accounts cannot register an app (anti fake accounts). Google sign-in needs no verification.':'未驗證不能登記 App（防假帳號）；Google 登入免驗證。')}</h3>
+  <p class="sub">${en?'Verification link sent to ':'驗證信已寄到 '}<b>${esc(session)}</b>${en?'. Click it, then press "I verified".':'，點信中連結後按「我已驗證」。'}</p>
   <div class="btnrow"><button onclick="resendVerify()">${en?'Resend verification email':'重新寄送驗證信'}</button><button class="ghost" onclick="checkVerified()">${en?'I verified, recheck':'我已驗證，重新檢查'}</button></div>
   <div class="loginErr" id="verifyErr"></div></div>`;
 }
@@ -1474,17 +1472,17 @@ function renderLinkBox(){
   if(sig===_linkSig&&box.innerHTML)return; // 輸入密碼中不被 render 洗掉
   _linkSig=sig;
   const en=lang==='en';
-  if(isGuest()){box.innerHTML=`<div class="card"><h3>🔗 ${en?'Link sign-in methods':'綁定登入方式（同一帳號）'}</h3><p class="sub">${en?'Sign in first (Google or email/password), then link the other method here so both use one account.':'先登入（Google 或信箱密碼），再回 ⚙️ 設定這裡綁定另一種方式，兩種登入同一帳號、資料互通。'}</p><button class="full" onclick="document.getElementById('btnAcct').click()">${en?'Sign in':'登入'}</button></div>`;return}
+  if(isGuest()){box.innerHTML=`<div class="card"><h3>🔗 ${en?'Link sign-in methods':'綁定登入方式（同一帳號）'}${help(en?'Sign in first (Google or email/password), then link the other method here so both use one account.':'先登入（Google 或信箱密碼），再回 ⚙️ 設定這裡綁定另一種方式，兩種登入同一帳號、資料互通。')}</h3><button class="full" onclick="document.getElementById('btnAcct').click()">${en?'Sign in':'登入'}</button></div>`;return}
   if(!cloudReady||!cloudUser){
-    box.innerHTML=`<div class="card"><h3>🔗 ${en?'Link sign-in methods':'綁定登入方式'}</h3><p class="sub">${en?'Linking needs cloud sign-in. Sign in with Google or email/password first.':'綁定需要雲端登入。請先用 Google 或信箱密碼登入，再回來綁定另一種方式，同一帳號資料互通。'}</p></div>`;return}
+    box.innerHTML=`<div class="card"><h3>🔗 ${en?'Link sign-in methods':'綁定登入方式'}${help(en?'Linking needs cloud sign-in. Sign in with Google or email/password first.':'綁定需要雲端登入。請先用 Google 或信箱密碼登入，再回來綁定另一種方式，同一帳號資料互通。')}</h3></div>`;return}
   const hasGoogle=ids.includes('google.com'),hasPass=ids.includes('password');
   const status=`<div><span class="pill ${hasGoogle?'ok':'grey'}">${hasGoogle?'✓':'○'} Google</span><span class="pill ${hasPass?'ok':'grey'}">${hasPass?'✓':'○'} ${en?'Email password':'信箱密碼'}</span></div>`;
   let body='';
-  if(hasGoogle&&hasPass)body=`<p class="sub">✅ ${en?'Both methods linked — either one signs into the same account.':'兩種方式都綁好了，任一種登入都是同一帳號、同一份資料。'}</p>`;
-  else if(hasGoogle)body=`<p class="sub">${en?'Set a password for this email so you can also sign in without Google.':'幫這個信箱設一組密碼，之後不用 Google 也能用信箱密碼登入同一帳號。'}</p>
+  if(hasGoogle&&hasPass)body=`<p class="sub">✅ ${en?'Both methods linked.':'兩種方式都綁好了。'}${help(en?'Either method signs into the same account and data.':'任一種登入都是同一帳號、同一份資料。')}</p>`;
+  else if(hasGoogle)body=helpBlock(en?'Note':'說明',en?'Set a password for this email so you can also sign in without Google.':'幫這個信箱設一組密碼，之後不用 Google 也能用信箱密碼登入同一帳號。')+`
     <label>${en?'New password':'設定密碼'}</label><input id="linkPass" type="password" autocomplete="new-password" placeholder="${en?'At least 6 characters':'至少 6 個字元'}">
     <p></p><button class="full" id="btnLinkEmail" onclick="linkEmailPassword()">${en?'Link email password':'綁定信箱密碼'}</button>`;
-  else if(hasPass)body=`<p class="sub">${en?'Link Google so one-tap sign-in uses this same account.':'綁定 Google，之後一鍵登入就是這個帳號，不會變兩個。'}</p>
+  else if(hasPass)body=helpBlock(en?'Note':'說明',en?'Link Google so one-tap sign-in uses this same account.':'綁定 Google，之後一鍵登入就是這個帳號，不會變兩個。')+`
     <button class="googleBtn" id="btnLinkGoogle" onclick="linkGoogle()"><span class="g">G</span><span>${en?'Link Google account':'綁定 Google 帳號'}</span></button>`;
   else body=`<p class="sub">${en?'No sign-in method detected. Re-login and try again.':'偵測不到登入方式，請重新登入再試。'}</p>`;
   box.innerHTML=`<div class="card"><h3>🔗 ${en?'Link sign-in methods':'綁定登入方式（同一帳號）'}</h3>${status}${body}<div class="loginErr" id="linkErr"></div></div>`;
@@ -1647,7 +1645,7 @@ function render(){
   if(dc)dc.style.display=adm?'':'none';
   if(pc)pc.style.display=adm?'':'none';
   if(ec)ec.style.display=adm?'':'none';
-  if(afc){afc.style.display=adm?'':'none';if(adm){const af=myInboxFeedbacks().filter(f=>f.appId==='platform');const openN=af.filter(f=>f.status==='open').length;document.getElementById('adminFeedbackBox').innerHTML=(openN?`<p class="sub">待處理 ${openN} 筆</p>`:'')+(feedbacksError?`<p class="sub">⚠️ 讀取失敗（${esc(feedbacksError)}），不是尚無回饋。</p><button class="full ghost" onclick="location.reload()">重試</button>`:af.length?af.slice(0,20).map(f=>feedbackRow(f,true)).join(''):'<p class="sub">尚無管理員回饋。使用者在大廳「意見回饋給平台管理員」送出後會出現在這裡。</p>')}}
+  if(afc){afc.style.display=adm?'':'none';if(adm){const af=myInboxFeedbacks().filter(f=>f.appId==='platform');const openN=af.filter(f=>f.status==='open').length;document.getElementById('adminFeedbackBox').innerHTML=(openN?`<p class="sub">待處理 ${openN} 筆</p>`:'')+(feedbacksError?`<p class="sub">⚠️ 讀取失敗（${esc(feedbacksError)}），不是尚無回饋。</p><button class="full ghost" onclick="location.reload()">重試</button>`:af.length?af.slice(0,20).map(f=>feedbackRow(f,true)).join(''):'<p class="sub">尚無管理員回饋。</p>')}}
   renderCheckinVolunteer();if(adm)renderErrorLogs();
   document.getElementById('acctLabel').textContent=isGuest()?T('guestMode'):'👤 '+session;
   document.getElementById('btnAcct').textContent=isGuest()?T('loginBtn'):T('logout');
@@ -1677,7 +1675,7 @@ function render(){
     <h3>${esc(a.name)} ${a.mine?`<span class="pill ok">${T('mine')}</span>`:''}${a.boostUntil&&a.boostUntil>Date.now()?'<span class="pill gold">⚡</span>':''}</h3>
     <div class="sub">${esc(a.desc||'Android closed test')}</div>
     <div><span class="pill">${coreReserveText(a)}</span><span class="pill ${lack?'warn':'ok'}">${lack?T('lack')+' '+lack:T('full')}</span><span class="pill">${T('credit')} ${a.credit}</span><span class="pill gold">${T('trust')} ${a.trust==null?100:a.trust}</span><span class="pill grey">${a.mode==='email'?'✉️ Email':'🔗 Link'}</span>${exposurePill(a)}</div>
-    ${seatStrip(a)}</div></div>${btn}<div class="btnrow" style="margin-top:8px">${shareBtn}${fbBtns}${reportBtn}</div></div>`}).join(''):(hallQuery.trim()&&appsSnapshotLoaded&&!appsSnapshotError?`<div class="card"><h3>🔍 找不到「${esc(hallQuery.trim())}」</h3><p class="sub">換個關鍵字，或清除搜尋看全部。</p><button class="full ghost" onclick="hallQuery='';document.getElementById('hallSearch').value='';render()">清除搜尋</button></div>`:!appsSnapshotLoaded?`<div class="card"><h3>⏳ 大廳載入中</h3><p class="sub">正在讀取雲端登記…</p></div>`:appsSnapshotError?`<div class="card"><h3>⚠️ 大廳讀取失敗</h3><p class="sub">雲端登記讀不到（${esc(appsSnapshotError)}），不是沒有登記。請重新整理；持續失敗請回報管理員檢查授權網域/API 金鑰限制。</p><button class="full" onclick="location.reload()">重新整理</button></div>`:`<div class="card"><h3>${T('emptyHall')}</h3><p class="sub">${T('emptyHallDesc')}</p><button class="full" onclick="switchTab('myapp')">${T('emptyHallBtn')}</button></div>`);
+    ${seatStrip(a)}</div></div>${btn}<div class="btnrow" style="margin-top:8px">${shareBtn}${fbBtns}${reportBtn}</div></div>`}).join(''):(hallQuery.trim()&&appsSnapshotLoaded&&!appsSnapshotError?`<div class="card"><h3>🔍 找不到「${esc(hallQuery.trim())}」</h3><button class="full ghost" onclick="hallQuery='';document.getElementById('hallSearch').value='';render()">清除搜尋</button></div>`:!appsSnapshotLoaded?`<div class="card"><h3>⏳ 大廳載入中…</h3></div>`:appsSnapshotError?`<div class="card"><h3>⚠️ 大廳讀取失敗${help('雲端登記讀不到（'+esc(appsSnapshotError)+'），不是沒有登記。請重新整理；持續失敗請回報管理員檢查授權網域/API 金鑰限制。')}</h3><button class="full" onclick="location.reload()">重新整理</button></div>`:`<div class="card"><h3>${T('emptyHall')}${help(T('emptyHallDesc'))}</h3><button class="full" onclick="switchTab('myapp')">${T('emptyHallBtn')}</button></div>`);
   const realCases=remoteApps.filter(a=>a&&(a.completed===true||a.reviewStatus==='completed'));
   const approvedApps=[...new Map(remoteApps.filter(a=>a&&!a.demo&&(a.reviewStatus==='approved'||a.completed===true||a.reviewStatus==='completed')).map(a=>[(a.owner||'')+'|'+a.id,a])).values()];
   const inProgress=approvedApps.filter(a=>!(a.completed===true||a.reviewStatus==='completed'));
@@ -1735,18 +1733,18 @@ function render(){
     ${t.shot?`<img loading="lazy" decoding="async" class="proofImg" style="max-width:140px" src="${t.shot}" alt="day0 proof">`:''}
     ${t.finalShot?`<img loading="lazy" decoding="async" class="proofImg" style="max-width:140px" src="${t.finalShot}" alt="day14 proof">`:''}
     </div></div>
-    <details class="rulesBox"><summary>流程進度</summary>${flowStepsHtml(t)}</details>
+    <details class="rulesBox"><summary><span class="bang">!</span>流程進度</summary>${flowStepsHtml(t)}</details>
     <div class="btnrow"><button class="ghost" onclick="openFeedback('${t.appId}','feedback')">💬 回饋開發者</button><button class="ghost" onclick="openFeedback('${t.appId}','issue')">🐞 遇到問題回報</button></div>
     ${t.status==='rejected'?`<div class="btnrow"><button onclick="openJoin('${t.appId}')">${T('rejected')}</button><button class="ghost" onclick="disputeProof('${t.proofId}')">${T('dispute')}</button></div>`:''}
     ${t.status==='approved'&&left===0&&t.day14Status!=='approved'&&!t.dropped?`<button class="full" onclick="openFinal('${t.appId}')">${T('submitFinal')}</button>`:''}
     ${t.status==='approved'&&left>0&&!t.dropped?`<button class="full" ${t.checkins&&t.checkins.includes(new Date().toDateString())?'disabled':''} onclick="checkin('${t.appId}')">${t.checkins&&t.checkins.includes(new Date().toDateString())?'✓ '+T('checked'):T('checkin')}</button>`:''}
     </div>`}).join('')
-    :`<div class="card"><h3>${T('noTests')}</h3><p class="sub">${T('noTestsDesc')}</p><button class="full" onclick="switchTab('hall')">🏠 去媒合大廳幫測</button></div>`);
+    :`<div class="card"><h3>${T('noTests')}${help(T('noTestsDesc'))}</h3><button class="full" onclick="switchTab('hall')">🏠 去媒合大廳幫測</button></div>`);
   renderDisputes();renderVerifyBox();renderLinkBox();
   // my app + developer review (final judge) + console count check
   const box=document.getElementById('myAppBox');
   if(myAppsList().length){const statusTxt0=st=>st==='approved'?'✅ '+T('real'):st==='rejected'?'🚫 '+T('fake'):st==='disputed'?'⚖️':'⏳';
-    box.innerHTML='<div class="notice">我的 App（'+myAppsList().length+' 個）・一帳號可登記多個 App，新增不會覆蓋舊的<br>曝光：核准後 72h 免費，之後每個 App 需 1 次幫測通過抵扣；目前幫測通過 '+helpCreditCount()+' 次，可抵 '+Math.min(helpCreditCount(),myAppsList().filter(x=>x.reviewStatus==='approved'&&Date.now()>=graceUntilOf(x)).length)+' 個已到期 App</div>'+myAppsList().map(a=>{const lack=Math.max(0,seatsOf(a)-a.have),plat=platformApprovedCount(a.id),cons=a.have||0,diff=Math.max(0,cons-plat);
+    box.innerHTML='<div class="notice">我的 App（'+myAppsList().length+' 個）・幫測通過 '+helpCreditCount()+' 次・可抵 '+Math.min(helpCreditCount(),myAppsList().filter(x=>x.reviewStatus==='approved'&&Date.now()>=graceUntilOf(x)).length)+' 個已到期 App'+help('一帳號可登記多個 App，新增不會覆蓋舊的。曝光：核准後 72h 免費，之後每個 App 需 1 次幫測通過抵扣。')+'</div>'+myAppsList().map(a=>{const lack=Math.max(0,seatsOf(a)-a.have),plat=platformApprovedCount(a.id),cons=a.have||0,diff=Math.max(0,cons-plat);
     const mine=[...new Map(pool.filter(pr=>pr.appId===a.id).sort((x,y)=>y.createdAt-x.createdAt).map(pr=>[pr.submitter+'|'+pr.stage,pr])).values()];
     const statusTxt=statusTxt0;
     return `<div class="card"><h3>${esc(a.name)}${S.myApp&&S.myApp.id===a.id?' <span class="pill ok">目前</span>':''}</h3>
@@ -1757,7 +1755,7 @@ function render(){
     <span class="pill grey">${a.mode==='email'?'✉️ Email':'🔗 Link'}</span>
     ${deviceAccounts().length>1?`<span class="pill bad">${T('deviceFlag')}</span>`:''}</div>
     ${seatStrip(a)}
-    <p class="sub">${a.mode==='email'?T('emailMode'):'Group: '+esc(a.group||'—')+'<br>Opt-in: '+esc(a.optin||'—')}</p>
+    ${a.mode==='email'?helpBlock('Email 模式說明',T('emailMode')):`<p class="sub">Group: ${esc(a.group||'—')}<br>Opt-in: ${esc(a.optin||'—')}</p>`}
     <div class="btnrow"><button class="ghost" onclick="shareApp('${a.id}')">🔥 集氣分享 +2</button><button class="ghost" onclick="selectMyApp('${a.id}');openQaPack()">🎯 答題包</button><button class="ghost" onclick="removeMyApp('${a.id}')">${T('remove')}</button></div></div>
     <div class="card"><h3>${T('consoleTitle')}${help(T('consoleDesc'))}</h3>
     <div class="consoleGrid"><div><b>${plat}</b><span>${T('platformCount')}</span></div><div><b>${cons}</b><span>${T('consoleCount')}</span></div><div><b>${diff>0?'+':''}${diff}</b><span>${T('diffCount')}</span></div></div>
@@ -1781,13 +1779,13 @@ ${a.consoleUpdatedAt?`<p class="sub">更新 ${new Date(a.consoleUpdatedAt).toLoc
     <div class="card"><h3>📥 ${esc(a.name)} 回饋與問題收件匣${myInboxFeedbacks().filter(f=>f.appId===a.id&&f.status==='open').length?'（待處理 '+myInboxFeedbacks().filter(f=>f.appId===a.id&&f.status==='open').length+'）':''}</h3>
     ${feedbacksError?`<p class="sub">⚠️ 讀取失敗（${esc(feedbacksError)}），不是尚無回饋。</p><button class="full ghost" onclick="location.reload()">重試</button>`:myInboxFeedbacks().filter(f=>f.appId===a.id).length?myInboxFeedbacks().filter(f=>f.appId===a.id).map(f=>feedbackRow(f,true)).join(''):'<p class="sub">尚無回饋。</p>'}
     </div>
-    <div class="card"><h3>🚀 湊滿後流程（開發者）</h3><ol class="flow">
+    <div class="card"><details class="blockHelp"><summary><span class="bang">!</span><b>🚀 湊滿後流程（開發者）</b></summary><ol class="flow">
     <li class="${a.have>=12?'done':'now'}" data-ic="${a.have>=12?'✅':'▶️'}">湊滿核心 12 人（目前 ${a.have}/12，建議 14 防掉隊）</li>
     <li class="${a.have>=12?'now':''}" data-ic="${a.have>=12?'▶️':'⬜'}">連續 14 天：每日看簽到、親審證明、處理上方回饋／問題並修版</li>
     <li data-ic="⬜">14 天滿：收齊第 14 天截圖＋回饋，用答題包整理招募／參與／回饋／改版證據</li>
     <li data-ic="⬜">Play Console 申請正式版（production access），通過後進成功案例牆</li>
-    </ol><div class="btnrow"><button class="ghost" onclick="selectMyApp('${a.id}');openQaPack()">📝 申請問卷範本</button></div></div>`}).join('');
-  }else box.innerHTML=`<div class="notice">${T('noMyApp')}</div>`;
+    </ol></details><div class="btnrow"><button class="ghost" onclick="selectMyApp('${a.id}');openQaPack()">📝 申請問卷範本</button></div></div>`}).join('');
+  }else box.innerHTML=`<div class="notice">尚未登記 App${help(T('noMyApp'))}</div>`;
 }
 /* ---------- 進度檢查 + 診斷清單 ---------- */
 window.runDiagnosis=()=>{
@@ -1838,7 +1836,7 @@ window.runDiagnosis=()=>{
     :`<div class="row" style="padding:4px 0"><div class="grow sub">${icon} ${esc(x.t)}</div><button class="ghost" style="padding:7px 12px;font-size:13px" onclick="${x.fn||("switchTab('"+x.tab+"')")}">${esc(x.btn)}</button></div>`).join('');
   document.getElementById('diagBox').innerHTML=`<div class="card"><h3>🩺 進度診斷（${new Date().toLocaleString()}）</h3>
   ${ok.length?row('✅',ok):''}${warn.length?row('⚠️',warn):''}${bad.length?row('❌',bad):''}
-  <p class="sub">下一步：先處理 ❌，再補 ⚠️。循環：登記→平台審核→72h免費曝光→幫測通過抵扣恢復→14天完成。</p></div>`;
+  <p class="sub">下一步：先處理 ❌，再補 ⚠️。${help('循環：登記→平台審核→72h免費曝光→幫測通過抵扣恢復→14天完成。')}</p></div>`;
   document.getElementById('diagBox').scrollIntoView({behavior:'smooth'});
 };
 /* ---------- dispute admin (only entry kept) ---------- */
@@ -2214,20 +2212,20 @@ window.leaveVolunteer=()=>{S.volunteer=false;save();render();toast('已退出志
 function renderCheckinVolunteer(){
   const cb=document.getElementById('checkinBox'),vb=document.getElementById('volunteerBox');
   if(cb){
-    if(isGuest())cb.innerHTML=`<div class="card"><h3>📅 每日簽到</h3><p class="sub">登入後每日簽到 +2 信用，連續簽到公開顯示，幫測不掉隊。</p><button class="full" onclick="requireLogin('請先登入')">登入簽到</button></div>`;
+    if(isGuest())cb.innerHTML=`<div class="card"><h3>📅 每日簽到${help('登入後每日簽到 +2 信用，連續簽到公開顯示，幫測不掉隊。')}</h3><button class="full" onclick="requireLogin('請先登入')">登入簽到</button></div>`;
     else{
       const today=todayStr(),done=(S.checkinLog||[]).includes(today),streak=checkinStreak();
       const dots=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));const on=(S.checkinLog||[]).includes(todayStr(d));return `<span class="pill ${on?'ok':'grey'}">${on?'✓':'·'} ${d.getMonth()+1}/${d.getDate()}</span>`}).join('');
-      cb.innerHTML=`<div class="card"><h3>📅 每日簽到 <span class="pill gold">🔥 連續 ${streak} 天</span></h3>
-      <p class="sub">每日簽到 +2 信用（每日上限 20），同時標記進行中幫測今日已打開，防掉隊。累計簽到 ${(S.checkinLog||[]).length} 天。</p>
+      cb.innerHTML=`<div class="card"><h3>📅 每日簽到 <span class="pill gold">🔥 連續 ${streak} 天</span>${help('每日簽到 +2 信用（每日上限 20），同時標記進行中幫測今日已打開，防掉隊。')}</h3>
+      <p class="sub">累計簽到 ${(S.checkinLog||[]).length} 天</p>
       <div>${dots}</div>
       <button class="full" ${done?'disabled':''} onclick="dailyCheckin()">${done?'✓ 今天已簽到（連續 '+streak+' 天）':'今日簽到 +2 信用'}</button></div>`;
     }
   }
   if(vb){
-    if(isGuest())vb.innerHTML=`<div class="card"><h3>🙋 志工幫測（不用是開發者）</h3><p class="sub">沒有自己的 App 也能幫測：加入志工、下載封測 App、上傳截圖通過親審賺信用，擴大供給幫開發者湊滿 12 人。</p><button class="full ghost" onclick="requireLogin('請先登入再加入志工')">登入加入志工</button></div>`;
-    else if(S.volunteer)vb.innerHTML=`<div class="card"><h3>🙋 志工幫測中 <span class="pill ok">志工</span></h3><p class="sub">你是志工測試者：去大廳加入測試、每日簽到、14 天雙截圖完成再 +20 信用（全程共 +30）。信用之後登記自己 App 時排名更前。</p><div class="btnrow"><button onclick="switchTab('hall')">去大廳幫測</button><button class="ghost" onclick="leaveVolunteer()">退出志工</button></div></div>`;
-    else vb.innerHTML=`<div class="card"><h3>🙋 志工幫測（不用是開發者）</h3><p class="sub">沒有自己的 App 也能幫測賺信用：加入志工 +5 信用，下載封測 App 上傳截圖、開發者親審通過 +10，完成 14 天再 +20（全程共 +30）。</p><button class="full" onclick="joinVolunteer()">加入志工 +5 信用</button></div>`;
+    if(isGuest())vb.innerHTML=`<div class="card"><h3>🙋 志工幫測${help('不用是開發者。沒有自己的 App 也能幫測：加入志工、下載封測 App、上傳截圖通過親審賺信用，擴大供給幫開發者湊滿 12 人。')}</h3><button class="full ghost" onclick="requireLogin('請先登入再加入志工')">登入加入志工</button></div>`;
+    else if(S.volunteer)vb.innerHTML=`<div class="card"><h3>🙋 志工幫測中 <span class="pill ok">志工</span>${help('你是志工測試者：去大廳加入測試、每日簽到、14 天雙截圖完成再 +20 信用（全程共 +30）。信用之後登記自己 App 時排名更前。')}</h3><div class="btnrow"><button onclick="switchTab('hall')">去大廳幫測</button><button class="ghost" onclick="leaveVolunteer()">退出志工</button></div></div>`;
+    else vb.innerHTML=`<div class="card"><h3>🙋 志工幫測${help('不用是開發者。沒有自己的 App 也能幫測賺信用：加入志工 +5 信用，下載封測 App 上傳截圖、開發者親審通過 +10，完成 14 天再 +20（全程共 +30）。')}</h3><button class="full" onclick="joinVolunteer()">加入志工 +5 信用</button></div>`;
   }
 }
 /* ---------- 隱私權政策生成器 ---------- */
@@ -2299,20 +2297,20 @@ function renderSettings(){
   const box=document.getElementById('settingsBox');if(!box)return;
   const guest=isGuest();
   const notif=('Notification' in window)?Notification.permission:'unsupported';
-  const notifTxt=notif==='granted'?'已開啟（本機提醒，非伺服器推播）':notif==='denied'?'已被瀏覽器封鎖，請到瀏覽器設定開啟':notif==='unsupported'?'此瀏覽器不支援':'尚未開啟';
+  const notifTxt=notif==='granted'?'已開啟':notif==='denied'?'已被瀏覽器封鎖':notif==='unsupported'?'此瀏覽器不支援':'尚未開啟';
   const verified=guest?'訪客':(cloudUser?(cloudUser.emailVerified?'信箱已驗證':'信箱未驗證'):'雲端連線中');
   const _ids=providerIds();const providers=guest?'—':(_ids.map(x=>x==='google.com'?'Google':x==='password'?'信箱密碼':x).join('、')||'—');
-  const linkTxt=guest?'登入後可綁定 Google／信箱密碼，同一帳號':(_ids.includes('google.com')&&_ids.includes('password')?'✅ Google＋信箱密碼都綁好了':_ids.includes('google.com')?'已綁 Google，尚未綁信箱密碼':_ids.includes('password')?'已綁信箱密碼，尚未綁 Google':'尚未偵測到綁定方式');
+  const linkTxt=guest?'尚未綁定（登入後綁定）':(_ids.includes('google.com')&&_ids.includes('password')?'✅ Google＋信箱密碼都綁好了':_ids.includes('google.com')?'已綁 Google，尚未綁信箱密碼':_ids.includes('password')?'已綁信箱密碼，尚未綁 Google':'尚未偵測到綁定方式');
   box.innerHTML=
   `<div class="setRow"><div class="grow"><b>👤 帳號</b><span>${guest?'訪客模式（只能瀏覽）':esc(session)}<br>${verified}・登入方式 ${esc(providers)}</span></div><button class="ghost" onclick="document.getElementById('btnAcct').click()">${guest?'登入':'登出／切換'}</button></div>`
   +`<div class="setRow"><div class="grow"><b>🔗 綁定登入方式</b><span>${linkTxt}</span></div><button class="ghost" onclick="document.getElementById('linkBox').scrollIntoView({behavior:'smooth',block:'start'})">${guest?'查看':'去綁定'}</button></div>`
   +`<div class="setRow"><div class="grow"><b>🌐 語言</b><span>目前 ${lang==='en'?'English':'繁體中文'}</span></div><button class="ghost" onclick="setLangSetting()">${lang==='en'?'切中文':'Switch EN'}</button></div>`
   +`<div class="setRow"><div class="grow"><b>🔔 本機提醒通知</b><span>${notifTxt}</span></div><button class="ghost" onclick="document.getElementById('btnNotify').click();setTimeout(renderSettings,800)">${notif==='granted'?'已開啟':'開啟'}</button></div>`
   +`<div class="setRow"><div class="grow"><b>📬 站內通知</b><span>未讀 ${myNotifications().filter(n=>!n.read).length} 則</span></div><button class="ghost" onclick="openNotify()">查看</button></div>`
-  +`<div class="setRow"><div class="grow"><b>🔠 大字模式</b><span>字體放大，較好讀</span></div><button class="ghost" onclick="toggleSetting('bigText')">${userSettings.bigText?'✓ 開':'關'}</button></div>`
-  +`<div class="setRow"><div class="grow"><b>🌙 減少動效</b><span>關閉掃描線與動畫，省電不刺眼</span></div><button class="ghost" onclick="toggleSetting('calm')">${userSettings.calm?'✓ 開':'關'}</button></div>`
-  +`<div class="setRow"><div class="grow"><b>📣 分享平台 +2 信用</b><span>分享給開發者朋友，每天 +2 信用（kaibo-tester.web.app）</span></div><button class="ghost" onclick="copyPlatformLink()">分享 +2</button></div>`
-  +`<div class="setRow"><div class="grow"><b>🧹 清除本機快取</b><span>只清這台裝置快取，不刪雲端資料／帳號</span></div><button class="ghost" onclick="clearLocalCache()">清除</button></div>`;
+  +`<div class="setRow"><div class="grow"><b>🔠 大字模式</b></div><button class="ghost" onclick="toggleSetting('bigText')">${userSettings.bigText?'✓ 開':'關'}</button></div>`
+  +`<div class="setRow"><div class="grow"><b>🌙 減少動效</b></div><button class="ghost" onclick="toggleSetting('calm')">${userSettings.calm?'✓ 開':'關'}</button></div>`
+  +`<div class="setRow"><div class="grow"><b>📣 分享平台 +2 信用</b></div><button class="ghost" onclick="copyPlatformLink()">分享 +2</button></div>`
+  +`<div class="setRow"><div class="grow"><b>🧹 清除本機快取</b>${help('只清這台裝置快取，不刪雲端資料／帳號。')}</div><button class="ghost" onclick="clearLocalCache()">清除</button></div>`;
 }
 applySettings();
 /* ---------- tabs / init ---------- */
