@@ -36,11 +36,27 @@ service cloud.firestore {
     function validOptin(u) {
       return u is string && u.matches('https://play[.]google[.]com/apps/testing/[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+/?');
     }
+    function validStore(u) {
+      return u is string && (u == '' || u.matches('https://play[.]google[.]com/store/apps/details[?]id=[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+(&.*)?'));
+    }
     function validAppFields(d) {
       return d.name is string && d.name.size() >= 1 && d.name.size() <= 80
         && validGroup(d.group) && validOptin(d.optin)
+        && (!('store' in d) || validStore(d.store))
         && d.need is int && d.need >= 12 && d.need <= 30
         && d.have is int && d.have >= 0 && d.have <= 30;
+    }
+
+    // 平台連結設定（共通群組/Discord）：公開讀（訪客也要點），只有管理員可改，連結變更不用改程式重新部署。
+    match /settings/{docId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && validGroup(request.resource.data.commonGroup)
+        && request.resource.data.commonEmail is string
+        && request.resource.data.commonEmail.matches('[a-zA-Z0-9._-]+@googlegroups[.]com')
+        && request.resource.data.discord is string
+        && request.resource.data.discord.matches('https://(discord[.]gg/[A-Za-z0-9]+|discord[.]com/invite/[A-Za-z0-9]+)/?');
+      allow delete: if isAdmin();
     }
 
     // 使用者資料：本人可寫（email 欄位綁 token，防冒名），本人/管理員可讀。
@@ -87,7 +103,7 @@ service cloud.firestore {
                                 || request.resource.data.reRegisterAt > resource.data.reviewedAt)))))
             // 核准後改名稱/連結：必須同時回 pending 重審，不可保持 approved 換連結
             && (resource.data.reviewStatus != 'approved'
-                || !changed(['name', 'group', 'optin'])
+                || !changed(['name', 'group', 'optin', 'store'])
                 || request.resource.data.reviewStatus == 'pending'));
       allow delete: if isAdmin()
         || (verifiedIdentity() && resource.data.owner == email()
