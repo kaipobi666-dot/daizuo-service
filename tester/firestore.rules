@@ -101,9 +101,9 @@ service cloud.firestore {
                         || (('reRegisterAt' in request.resource.data)
                             && (!('reviewedAt' in resource.data)
                                 || request.resource.data.reRegisterAt > resource.data.reviewedAt)))))
-            // 核准後改名稱/連結：必須同時回 pending 重審，不可保持 approved 換連結
+            // 定案：上傳者改連結不用重審、曝光信用保留；名稱仍不可在核准後改（防換 App）
             && (resource.data.reviewStatus != 'approved'
-                || !changed(['name', 'group', 'optin', 'store'])
+                || !changed(['name'])
                 || request.resource.data.reviewStatus == 'pending'));
       allow delete: if isAdmin()
         || (verifiedIdentity() && resource.data.owner == email()
@@ -192,12 +192,12 @@ service cloud.firestore {
       allow create: if verifiedIdentity()
         && request.resource.data.from == email()
         && request.resource.data.to is string
-        && (request.resource.data.to != email() || request.resource.data.type == 'day12-reminder')
+        && (request.resource.data.to != email() || request.resource.data.type in ['day12-reminder', 'link-broken'])
         && request.resource.data.emailStatus == 'queued'
         && request.resource.data.type in ['platform-approved', 'platform-rejected',
             'proof-pending', 'proof-approved', 'proof-rejected', 'proof-auto-approved',
             'review-timeout', 'review-timeout-soon', 'tester-feedback', 'issue-report',
-            'feedback-handled', 'day12-reminder']
+            'feedback-handled', 'day12-reminder', 'link-broken']
         && request.resource.data.title is string && request.resource.data.title.size() <= 200
         && request.resource.data.body is string && request.resource.data.body.size() <= 1000;
       allow update: if isAdmin()
