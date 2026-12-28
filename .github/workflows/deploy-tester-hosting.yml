@@ -22,7 +22,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p _hosting/.well-known
-          for f in index.html guide.html privacy.html sw.js manifest.json firebase-config.js icon-192.png icon-512.png robots.txt sitemap.xml google17758e35a9bed446.html; do cp "tester/$f" "_hosting/$f"; done
+          for f in index.html guide.html privacy.html sw.js manifest.json firebase-config.js icon-192.png icon-512.png cover.png robots.txt sitemap.xml google17758e35a9bed446.html; do cp "tester/$f" "_hosting/$f"; done
           cp tester/.well-known/assetlinks.json _hosting/.well-known/assetlinks.json
           cat > firebase.json <<'JSON'
           {"hosting":{"public":"_hosting","ignore":["firebase.json","**/node_modules/**"],"headers":[{"source":"/sw.js","headers":[{"key":"Cache-Control","value":"no-cache"}]},{"source":"/index.html","headers":[{"key":"Cache-Control","value":"no-cache"}]}],"rewrites":[{"source":"**","destination":"/index.html"}]}}
