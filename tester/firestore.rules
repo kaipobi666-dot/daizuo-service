@@ -34,10 +34,10 @@ service cloud.firestore {
       return u is string && u.matches('https://groups[.]google[.]com/(a/[a-zA-Z0-9.-]+/)?g/[a-zA-Z0-9][a-zA-Z0-9._-]*/?');
     }
     function validOptin(u) {
-      return u is string && u.matches('https://play[.]google[.]com/apps/testing/[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+/?');
+      return u is string && u.matches('https://play[.]google[.]com/apps/testing/[a-zA-Z][a-zA-Z0-9_]*([.][a-zA-Z][a-zA-Z0-9_]*)+/?');
     }
     function validStore(u) {
-      return u is string && (u == '' || u.matches('https://play[.]google[.]com/store/apps/details[?]id=[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+(&.*)?'));
+      return u is string && (u == '' || u.matches('https://play[.]google[.]com/store/apps/details[?]id=[a-zA-Z][a-zA-Z0-9_]*([.][a-zA-Z][a-zA-Z0-9_]*)+(&.*)?'));
     }
     function validAppFields(d) {
       return d.name is string && d.name.size() >= 1 && d.name.size() <= 80
