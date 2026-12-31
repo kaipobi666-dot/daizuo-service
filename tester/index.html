@@ -432,7 +432,7 @@ main{padding-bottom:96px}
 <div class="card"><h3>⚙️ 設定</h3><div id="settingsBox"></div></div>
 <div id="linkBox"></div>
 <div class="card"><h3>ℹ️ 關於</h3>
-<div class="setRow"><div class="grow"><b>版本</b><span id="setVersion">v52</span></div></div>
+<div class="setRow"><div class="grow"><b>版本</b><span id="setVersion">v53</span></div></div>
 <div class="setRow"><div class="grow"><b>隱私權政策</b></div><button class="ghost" onclick="window.open('privacy.html','_blank')">開啟</button></div>
 <div class="setRow"><div class="grow"><b>上架教學</b></div><button class="ghost" onclick="window.open('guide.html','_blank')">開啟</button></div>
 <div class="setRow"><div class="grow"><b>回饋平台管理員</b></div><button class="ghost" onclick="openAdminFeedback()">💬 回饋</button></div>
@@ -1038,7 +1038,8 @@ function logError(category,action,err){
     const code=(err&&err.code)||'';
     const key=category+'|'+action+'|'+code;
     if(['auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(code))return null; // 用戶自己關閉登入視窗不是系統錯誤
-    if(code==='permission-denied'&&/-admin( snapshot)?$/.test(String(action||'')))return null; // 管理員附加全量查詢被拒只少管理檢視，不是系統錯誤，絕不記日誌洗版（v35 源頭擋，防舊呼叫路徑）
+    if(code==='permission-denied'&&/-admin( snapshot)?$/.test(String(action||'')))return null;
+    if(code==='permission-denied'&&!cloudUser)return null; // 未登入被規則擋是預期狀態（訪客只看大廳），不記錯誤日誌洗版（v53） // 管理員附加全量查詢被拒只少管理檢視，不是系統錯誤，絕不記日誌洗版（v35 源頭擋，防舊呼叫路徑）
     if(Date.now()-(_errLast[key]||0)<600000)return null; // 同錯 10 分鐘內只記一筆，防重試洗版（2026-12-27 日誌爆量根因之一）
     _errLast[key]=Date.now();
     const rec={id:'err-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),
@@ -1123,7 +1124,7 @@ async function initCloud(){
         setTimeout(()=>{if(!cloudUser)showLoginFallback('Google 跳轉登入沒有完成（瀏覽器擋下登入狀態）。請改按上方 Google 彈窗登入，或用下方信箱密碼登入。')},1200);}
     }).catch(e=>{localStorage.removeItem('tester-google-redirect-at');showLoginFallback(authErrZh(e))});
     authMod.onAuthStateChanged(fb.auth,u=>{
-      cloudUser=u;updateCloudLabel();
+      cloudUser=u;fb._authResolved=true;updateCloudLabel();
       if(window.__subscribeScoped)window.__subscribeScoped(u); // v25 登入狀態改變即換 scoped 訂閱
       if(u&&u.email){localStorage.removeItem('tester-google-redirect-at');
         if(!accounts[u.email])accounts[u.email]={hash:'google',data:freshData(),createdAt:Date.now(),deviceId};
@@ -1178,7 +1179,7 @@ async function initCloud(){
       // 本人/管理員附加查詢被拒不可毒化大廳（2026-12-26 kai 大廳 permission-denied 根因：
       // 前端只認 email 就當管理員訂閱整集合，rules isAdmin 另要求 Google 登入+信箱已驗證，
       // 任一不符整集合被拒，大廳跟著掛。修法：大廳永遠走 approved 查詢，管理員全量改附加。）
-      const sub=(q,fn,tag)=>{fb._scopedUnsubs.push(fsMod.onSnapshot(q,fn,e=>{console.warn(tag+' sync',e&&e.code);if(tag==='apps'){appsSnapshotLoaded=true;appsSnapshotError=(e&&e.code)||'error'}if(!(tag.endsWith('-admin')&&e&&e.code==='permission-denied'))logError('snapshot',tag+' snapshot',e);render()}))};
+      const sub=(q,fn,tag)=>{fb._scopedUnsubs.push(fsMod.onSnapshot(q,fn,e=>{console.warn(tag+' sync',e&&e.code);if(tag==='apps'){appsSnapshotLoaded=true;appsSnapshotError=(e&&e.code)||'error'}if(u&&!(tag.endsWith('-admin')&&e&&e.code==='permission-denied'))logError('snapshot',tag+' snapshot',e);render()}))}; // 未登入不訂閱受保護集合、被擋不記日誌（v53）
       const mergeApps=(tag)=>snap=>{
         appsSnapshotLoaded=true;if(tag==='apps-approved')appsSnapshotError='';
         const seen=new Map(remoteApps.filter(a=>a._src!==tag).map(a=>[a._docId,a]));
@@ -1233,7 +1234,7 @@ async function initCloud(){
         },'reports');
       }
     };
-    window.__subscribeScoped(cloudUser);
+    if(fb._authResolved)window.__subscribeScoped(cloudUser); // 未確認登入狀態前不訂閱，避免未登入先訂閱受保護集合產生 permission-denied 日誌（v53）；onAuthStateChanged 首次回呼會訂閱
   }catch(e){cloudReady=false;console.warn('cloud init',e);logError('sync','cloud init',e)}
   updateCloudLabel();applyLang();syncOfflineBar();
 try{const _tab=new URLSearchParams(location.search).get('tab');if(['hall','mine','myapp','service','settings'].includes(_tab))switchTab(_tab)}catch(e){}
