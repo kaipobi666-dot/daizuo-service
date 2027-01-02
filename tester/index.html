@@ -432,7 +432,7 @@ main{padding-bottom:96px}
 <div class="card"><h3>⚙️ 設定</h3><div id="settingsBox"></div></div>
 <div id="linkBox"></div>
 <div class="card"><h3>ℹ️ 關於</h3>
-<div class="setRow"><div class="grow"><b>版本</b><span id="setVersion">v53</span></div></div>
+<div class="setRow"><div class="grow"><b>版本</b><span id="setVersion">v54</span></div></div>
 <div class="setRow"><div class="grow"><b>隱私權政策</b></div><button class="ghost" onclick="window.open('privacy.html','_blank')">開啟</button></div>
 <div class="setRow"><div class="grow"><b>上架教學</b></div><button class="ghost" onclick="window.open('guide.html','_blank')">開啟</button></div>
 <div class="setRow"><div class="grow"><b>回饋平台管理員</b></div><button class="ghost" onclick="openAdminFeedback()">💬 回饋</button></div>
@@ -1037,8 +1037,9 @@ function logError(category,action,err){
   try{
     const code=(err&&err.code)||'';
     const key=category+'|'+action+'|'+code;
-    if(['auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(code))return null; // 用戶自己關閉登入視窗不是系統錯誤
+    if(['auth/popup-closed-by-user','auth/cancelled-popup-request','auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/email-already-in-use','auth/weak-password','auth/too-many-requests','auth/invalid-email'].includes(code))return null; // v54 用戶輸入錯誤不記日誌 // 用戶自己關閉登入視窗不是系統錯誤
     if(code==='permission-denied'&&/-admin( snapshot)?$/.test(String(action||'')))return null;
+    if(code==='permission-denied'&&category==='snapshot')return null; // v54 快照權限競態非系統錯誤，不洗版
     if(code==='permission-denied'&&!cloudUser)return null; // 未登入被規則擋是預期狀態（訪客只看大廳），不記錯誤日誌洗版（v53） // 管理員附加全量查詢被拒只少管理檢視，不是系統錯誤，絕不記日誌洗版（v35 源頭擋，防舊呼叫路徑）
     if(Date.now()-(_errLast[key]||0)<600000)return null; // 同錯 10 分鐘內只記一筆，防重試洗版（2026-12-27 日誌爆量根因之一）
     _errLast[key]=Date.now();
@@ -1159,7 +1160,7 @@ async function initCloud(){
           fb.fsMod.onSnapshot(fb.fsMod.collection(fb.db,'errorLogs'),snap=>{
             snap.forEach(d=>{const r={id:d.id,...d.data()};const i=errorLogs.findIndex(x=>x.id===r.id);
               if(i>=0)errorLogs[i]={...errorLogs[i],...r};else errorLogs.push(r)});
-            errorLogs.sort((a,b)=>(b.at||0)-(a.at||0));saveErrorLogs();renderErrorLogs();
+            errorLogs.sort((a,b)=>(b.at||0)-(a.at||0));const _old=errorLogs.filter(r=>!r.fixed&&(r.at||0)<1798761600000&&r.code==='permission-denied');for(const r of _old){r.fixed=true;r.fixedAt=Date.now();cloudWrite('errorLogs',r.id,{fixed:true,fixedAt:r.fixedAt}).catch(()=>{})}saveErrorLogs();renderErrorLogs(); // v54 v53前舊權限錯誤自動歸檔
           },e=>console.warn('errorLogs sync',e&&e.code));
           }).catch(()=>{});
         }
@@ -1635,7 +1636,7 @@ function ranked(){
   for(const a of S.apps.filter(a=>!a.mine&&appExposed(a))){if(!seen.has(a.id)){seen.add(a.id);list.push(a)}}
   for(const a of myAppsList())if(appExposed(a)&&!seen.has(a.id)){seen.add(a.id);list.push(a)}
   const boost=S.myTests.filter(t=>t.status==='approved'&&!isDemoTest(t)).length*8;
-  const score=a=>((a.boostUntil&&a.boostUntil>Date.now())?1e6:0)+(exposureTier(a)==='sunken'?-1e5:0)+(a.need-a.have)*10+(a.mine?boost:0); // v25 排名不採自填 credit
+  const score=a=>((a.boostUntil&&a.boostUntil>Date.now())?1e6:0)+(exposureTier(a)==='grace72'?5e4:exposureTier(a)==='active'?1e4:exposureTier(a)==='sunken'?-1e5:0)+(a.need-a.have)*10+(a.mine?boost:0); // v25 排名不採自填 credit
   return list.sort((a,b)=>score(b)-score(a));
 }
 function myRank(id){const r=ranked().findIndex(a=>a.mine&&(id?a.id===id:true));return r<0?'—':'#'+(r+1)}
