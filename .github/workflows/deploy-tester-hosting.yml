@@ -22,7 +22,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p _hosting/.well-known
-          for f in index.html guide.html privacy.html sw.js manifest.json firebase-config.js icon-192.png icon-512.png cover.png robots.txt sitemap.xml google17758e35a9bed446.html; do cp "tester/$f" "_hosting/$f"; done
+          for f in index.html guide.html privacy.html sw.js manifest.json firebase-config.js icon-192.png icon-512.png cover.png robots.txt sitemap.xml google17758e35a9bed446.html version.json; do cp "tester/$f" "_hosting/$f"; done
           cp tester/.well-known/assetlinks.json _hosting/.well-known/assetlinks.json
           cat > firebase.json <<'JSON'
           {"hosting":{"public":"_hosting","ignore":["firebase.json","**/node_modules/**"],"headers":[{"source":"/sw.js","headers":[{"key":"Cache-Control","value":"no-cache"}]},{"source":"/index.html","headers":[{"key":"Cache-Control","value":"no-cache"}]}],"rewrites":[{"source":"**","destination":"/index.html"}]}}
@@ -47,3 +47,15 @@ jobs:
           sleep 5
           curl -fsS https://kaibo-tester.web.app/sw.js | head -c 300; echo
           curl -fsS -o /dev/null -w "index %{http_code}\n" https://kaibo-tester.web.app/
+      - name: Compare main vs backup version.json
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 36); do
+            main_v=$(curl -fsS "https://kaibo-tester.web.app/version.json?ts=$(date +%s)" | python3 -c "import sys,json;print(json.load(sys.stdin)['version'])" 2>/dev/null || echo "")
+            back_v=$(curl -fsS "https://kaipobi666-dot.github.io/daizuo-service/tester/version.json?ts=$(date +%s)" | python3 -c "import sys,json;print(json.load(sys.stdin)['version'])" 2>/dev/null || echo "")
+            echo "try $i main=$main_v backup=$back_v"
+            if [ -n "$main_v" ] && [ "$main_v" = "$back_v" ]; then echo "MATCH $main_v"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::version.json mismatch main=$main_v backup=$back_v (notify Kai, check backup deploy)"
+          exit 1
